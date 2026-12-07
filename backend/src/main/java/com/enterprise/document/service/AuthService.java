@@ -19,12 +19,29 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Collections;
+import java.util.UUID;
+
+import com.enterprise.document.dto.GoogleLoginRequest;
+import com.enterprise.document.entity.Role;
+import com.enterprise.document.entity.Department;
+import com.enterprise.document.repository.DepartmentRepository;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
+import org.springframework.beans.factory.annotation.Value;
+
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
+    @Value("${app.google.client-id}")
+    private String googleClientId;
+
     private final UserRepository userRepository;
+    private final DepartmentRepository departmentRepository;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final PasswordEncoder passwordEncoder;
@@ -62,6 +79,80 @@ public class AuthService {
                     .build();
         } catch (Exception e) {
             throw new UnauthorizedException("Invalid username or password");
+        }
+    }
+
+    @Transactional
+    public LoginResponse authenticateGoogleUser(GoogleLoginRequest request) {
+        try {
+            GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
+                    .setAudience(Collections.singletonList(googleClientId))
+                    .build();
+
+            GoogleIdToken idToken = verifier.verify(request.getIdToken());
+            if (idToken == null) {
+                throw new UnauthorizedException("Invalid Google ID Token");
+            }
+
+            GoogleIdToken.Payload payload = idToken.getPayload();
+            String email = payload.getEmail();
+            String fullName = (String) payload.get("name");
+
+            if (email == null) {
+                throw new UnauthorizedException("Google ID Token does not contain an email address");
+            }
+
+            User user = userRepository.findByEmail(email).orElseGet(() -> {
+                // Auto-create user
+                String username = email.contains("@") ? email.substring(0, email.indexOf("@")) : email;
+                if (userRepository.findByUsername(username).isPresent()) {
+                    username = username + "_" + UUID.randomUUID().toString().substring(0, 4);
+                }
+
+                // Default department: Administration or Engineering or first available
+                Department defaultDept = departmentRepository.findAll().stream()
+                        .filter(d -> d.getName().equalsIgnoreCase("Engineering") || d.getName().equalsIgnoreCase("Administration"))
+                        .findFirst()
+                        .orElseGet(() -> departmentRepository.findAll().stream().findFirst()
+                                .orElseThrow(() -> new ResourceNotFoundException("No departments available in the system")));
+
+                User newUser = User.builder()
+                        .username(username)
+                        .password(passwordEncoder.encode(UUID.randomUUID().toString()))
+                        .email(email)
+                        .fullName(fullName != null ? fullName : username)
+                        .role(Role.EMPLOYEE)
+                        .department(defaultDept)
+                        .active(true)
+                        .build();
+
+                User savedUser = userRepository.save(newUser);
+                auditLogService.log(savedUser, "AUTO_REGISTER", "Auto-created user via Google OAuth2");
+                return savedUser;
+            });
+
+            if (!user.isActive()) {
+                throw new UnauthorizedException("User account is inactive. Please contact the administrator.");
+            }
+
+            String token = jwtService.generateToken(user);
+            auditLogService.log(user, "LOGIN", "Successfully logged in via Google OAuth2");
+
+            return LoginResponse.builder()
+                    .token(token)
+                    .id(user.getId())
+                    .username(user.getUsername())
+                    .email(user.getEmail())
+                    .fullName(user.getFullName())
+                    .role(user.getRole().name())
+                    .departmentId(user.getDepartment() != null ? user.getDepartment().getId() : null)
+                    .departmentName(user.getDepartment() != null ? user.getDepartment().getName() : "None")
+                    .build();
+
+        } catch (UnauthorizedException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new UnauthorizedException("Google login failed: " + e.getMessage());
         }
     }
 

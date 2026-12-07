@@ -38,9 +38,13 @@ const TopNav = ({ handleDrawerToggle, toggleCollapse, collapsed }) => {
   useEffect(() => {
     if (user) {
       fetchNotifications();
+      window.addEventListener('refreshNotifications', fetchNotifications);
       // Poll every 30s
       const interval = setInterval(fetchNotifications, 30000);
-      return () => clearInterval(interval);
+      return () => {
+        clearInterval(interval);
+        window.removeEventListener('refreshNotifications', fetchNotifications);
+      };
     }
   }, [user]);
 

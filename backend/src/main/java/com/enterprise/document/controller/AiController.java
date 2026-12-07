@@ -7,6 +7,8 @@ import com.enterprise.document.entity.User;
 import com.enterprise.document.service.AiService;
 import com.enterprise.document.service.AuditLogService;
 import com.enterprise.document.service.DocumentService;
+import com.enterprise.document.service.NotificationService;
+import com.enterprise.document.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,9 +27,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AiController {
 
+    private static final java.util.Set<String> ALLOWED_IMAGE_EXTENSIONS = java.util.Set.of("png", "jpg", "jpeg", "gif", "webp");
+
     private final AiService aiService;
     private final DocumentService documentService;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
+    private final EmailService emailService;
 
     @PostMapping("/chat")
     public ResponseEntity<AiResponse> chat(
@@ -84,6 +90,53 @@ public class AiController {
         
         auditLogService.log(user, "AI_DEADLINE", "Extracted deadlines for document: " + doc.getName());
 
+        // Create notification for manual extraction
+        try {
+            if (deadlines instanceof java.util.List) {
+                java.util.List<?> deadlinesList = (java.util.List<?>) deadlines;
+                if (!deadlinesList.isEmpty()) {
+                    notificationService.createNotification(
+                            user,
+                            "Extracted " + deadlinesList.size() + " deadline(s) from document '" + doc.getName() + "'.",
+                            "DEADLINE_EXTRACTED"
+                    );
+
+                    for (Object item : deadlinesList) {
+                        if (item instanceof java.util.Map) {
+                            java.util.Map<?, ?> map = (java.util.Map<?, ?>) item;
+                            String dateStr = (String) map.get("date");
+                            if (dateStr != null && dateStr.length() >= 10) {
+                                String datePart = dateStr.substring(0, 10);
+                                try {
+                                    java.time.LocalDate deadlineDate = java.time.LocalDate.parse(datePart);
+                                    java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
+                                    if (deadlineDate.isEqual(today)) {
+                                        String event = (String) map.get("event");
+                                        notificationService.createNotification(
+                                                user,
+                                                "Urgent: Prepare for deadline today! '" + event + "' is scheduled for today.",
+                                                "DEADLINE_ALERT"
+                                        );
+                                        emailService.sendDeadlineAlertEmail(
+                                                user.getEmail(),
+                                                user.getFullName(),
+                                                doc.getName(),
+                                                event,
+                                                dateStr
+                                        );
+                                    }
+                                } catch (Exception ex) {
+                                    System.err.println("Failed to parse deadline date: " + datePart);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to create manual extraction notification: " + e.getMessage());
+        }
+
         return ResponseEntity.ok(Map.of(
                 "filename", doc.getName(),
                 "deadlines", deadlines
@@ -96,8 +149,17 @@ public class AiController {
             @RequestParam("question") String question,
             @AuthenticationPrincipal User user
     ) throws IOException {
+        String originalFilename = file.getOriginalFilename();
+        String extension = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            extension = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
+        }
+        if (!ALLOWED_IMAGE_EXTENSIONS.contains(extension)) {
+            throw new com.enterprise.document.exception.BadRequestException("Unsupported image file type. Supported types: " + String.join(", ", ALLOWED_IMAGE_EXTENSIONS));
+        }
+
         String tempDir = System.getProperty("java.io.tmpdir");
-        String uniqueName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
+        String uniqueName = UUID.randomUUID().toString() + "_" + originalFilename;
         Path tempPath = Paths.get(tempDir, uniqueName);
         Files.copy(file.getInputStream(), tempPath);
 
@@ -119,8 +181,17 @@ public class AiController {
             @RequestParam("question") String question,
             @AuthenticationPrincipal User user
     ) throws IOException {
+        String originalFilename = file.getOriginalFilename();
+        String extension = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            extension = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
+        }
+        if (!ALLOWED_IMAGE_EXTENSIONS.contains(extension)) {
+            throw new com.enterprise.document.exception.BadRequestException("Unsupported image file type. Supported types: " + String.join(", ", ALLOWED_IMAGE_EXTENSIONS));
+        }
+
         String tempDir = System.getProperty("java.io.tmpdir");
-        String uniqueName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
+        String uniqueName = UUID.randomUUID().toString() + "_" + originalFilename;
         Path tempPath = Paths.get(tempDir, uniqueName);
         Files.copy(file.getInputStream(), tempPath);
 

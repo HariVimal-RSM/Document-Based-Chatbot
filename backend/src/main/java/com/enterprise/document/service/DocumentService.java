@@ -38,6 +38,9 @@ public class DocumentService {
     private final AiService aiService;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
+    private final EmailService emailService;
+
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("pdf", "docx", "csv", "xlsx", "xls", "txt");
 
     @Transactional
     public DocumentDto uploadDocument(MultipartFile file, String category, Set<String> tags, User user) throws IOException {
@@ -56,6 +59,11 @@ public class DocumentService {
         String extension = "";
         if (originalFilename != null && originalFilename.contains(".")) {
             extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+        }
+        
+        String extCheck = extension.replace(".", "").toLowerCase();
+        if (!ALLOWED_EXTENSIONS.contains(extCheck)) {
+            throw new BadRequestException("Unsupported file type. Supported types: " + String.join(", ", ALLOWED_EXTENSIONS));
         }
         
         String uniqueName = UUID.randomUUID().toString() + "_" + originalFilename;
@@ -92,8 +100,10 @@ public class DocumentService {
                 .build();
         versionRepository.save(version);
 
-        // 6. Ingest file into Flask AI Engine vector DB
-        aiService.ingestDocument(savedDoc.getFilePath(), uniqueName, savedDoc.getId(), user.getDepartment().getId(), user.getId());
+        // 6. Ingest file into Flask AI Engine vector DB (only if approved)
+        if (status == DocumentStatus.APPROVED) {
+            aiService.ingestDocument(savedDoc.getFilePath(), uniqueName, savedDoc.getId(), user.getDepartment().getId(), user.getId());
+        }
 
         // 7. Audit log & Notifications
         auditLogService.log(user, "UPLOAD", "Uploaded document: " + originalFilename + " (Status: " + status.name() + ")");
@@ -118,6 +128,54 @@ public class DocumentService {
             );
         }
 
+        // Auto-extract deadlines and notify user if any deadlines are found
+        try {
+            Object deadlinesObj = aiService.extractDeadlines(savedDoc.getFilePath());
+            if (deadlinesObj instanceof java.util.List) {
+                java.util.List<?> deadlinesList = (java.util.List<?>) deadlinesObj;
+                if (!deadlinesList.isEmpty()) {
+                    notificationService.createNotification(
+                            user,
+                            "Extracted " + deadlinesList.size() + " deadline(s) from your uploaded document '" + originalFilename + "'.",
+                            "DEADLINE_EXTRACTED"
+                    );
+
+                    for (Object item : deadlinesList) {
+                        if (item instanceof java.util.Map) {
+                            java.util.Map<?, ?> map = (java.util.Map<?, ?>) item;
+                            String dateStr = (String) map.get("date");
+                            if (dateStr != null && dateStr.length() >= 10) {
+                                String datePart = dateStr.substring(0, 10);
+                                try {
+                                    java.time.LocalDate deadlineDate = java.time.LocalDate.parse(datePart);
+                                    java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
+                                    if (deadlineDate.isEqual(today)) {
+                                        String event = (String) map.get("event");
+                                        notificationService.createNotification(
+                                                user,
+                                                "Urgent: Prepare for deadline today! '" + event + "' is scheduled for today.",
+                                                "DEADLINE_ALERT"
+                                        );
+                                        emailService.sendDeadlineAlertEmail(
+                                                user.getEmail(),
+                                                user.getFullName(),
+                                                originalFilename,
+                                                event,
+                                                dateStr
+                                        );
+                                    }
+                                } catch (Exception ex) {
+                                    System.err.println("Failed to parse deadline date: " + datePart);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to auto-extract deadlines: " + e.getMessage());
+        }
+
         return mapToDto(savedDoc, user);
     }
 
@@ -133,6 +191,15 @@ public class DocumentService {
         }
 
         String originalFilename = file.getOriginalFilename();
+        String extension = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+        }
+        String extCheck = extension.replace(".", "").toLowerCase();
+        if (!ALLOWED_EXTENSIONS.contains(extCheck)) {
+            throw new BadRequestException("Unsupported file type. Supported types: " + String.join(", ", ALLOWED_EXTENSIONS));
+        }
+
         String uniqueName = UUID.randomUUID().toString() + "_" + originalFilename;
         Path targetPath = Paths.get(uploadDir, uniqueName);
         Files.copy(file.getInputStream(), targetPath);
@@ -161,8 +228,13 @@ public class DocumentService {
                 .build();
         versionRepository.save(version);
 
-        // Re-ingest new version
-        aiService.ingestDocument(savedDoc.getFilePath(), uniqueName, savedDoc.getId(), doc.getDepartment().getId(), user.getId());
+        // Clean up old version chunks from Chroma
+        aiService.deleteDocument(savedDoc.getId());
+
+        // Re-ingest new version only if approved immediately
+        if (savedDoc.getStatus() == DocumentStatus.APPROVED) {
+            aiService.ingestDocument(savedDoc.getFilePath(), uniqueName, savedDoc.getId(), doc.getDepartment().getId(), user.getId());
+        }
 
         auditLogService.log(user, "UPDATE_FILE", "Updated file content for document: " + doc.getName() + " to version " + newVersionNumber);
         
@@ -175,6 +247,54 @@ public class DocumentService {
                             "Document version approval request: '" + doc.getName() + "' (v" + newVersionNumber + ") updated by " + user.getFullName(), 
                             "APPROVAL_REQUEST"
                     ));
+        }
+
+        // Auto-extract deadlines and notify user if any deadlines are found
+        try {
+            Object deadlinesObj = aiService.extractDeadlines(savedDoc.getFilePath());
+            if (deadlinesObj instanceof java.util.List) {
+                java.util.List<?> deadlinesList = (java.util.List<?>) deadlinesObj;
+                if (!deadlinesList.isEmpty()) {
+                    notificationService.createNotification(
+                            user,
+                            "Extracted " + deadlinesList.size() + " deadline(s) from your updated document '" + doc.getName() + "'.",
+                            "DEADLINE_EXTRACTED"
+                    );
+
+                    for (Object item : deadlinesList) {
+                        if (item instanceof java.util.Map) {
+                            java.util.Map<?, ?> map = (java.util.Map<?, ?>) item;
+                            String dateStr = (String) map.get("date");
+                            if (dateStr != null && dateStr.length() >= 10) {
+                                String datePart = dateStr.substring(0, 10);
+                                try {
+                                    java.time.LocalDate deadlineDate = java.time.LocalDate.parse(datePart);
+                                    java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
+                                    if (deadlineDate.isEqual(today)) {
+                                        String event = (String) map.get("event");
+                                        notificationService.createNotification(
+                                                user,
+                                                "Urgent: Prepare for deadline today! '" + event + "' is scheduled for today.",
+                                                "DEADLINE_ALERT"
+                                        );
+                                        emailService.sendDeadlineAlertEmail(
+                                                user.getEmail(),
+                                                user.getFullName(),
+                                                doc.getName(),
+                                                event,
+                                                dateStr
+                                        );
+                                    }
+                                } catch (Exception ex) {
+                                    System.err.println("Failed to parse deadline date: " + datePart);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to auto-extract deadlines: " + e.getMessage());
         }
 
         return mapToDto(savedDoc, user);
@@ -199,6 +319,10 @@ public class DocumentService {
                 "Your document '" + doc.getName() + "' has been approved by " + manager.getFullName(), 
                 "APPROVED"
         );
+
+        // Ingest into Flask AI Engine vector DB upon approval
+        String uniqueName = new File(saved.getFilePath()).getName();
+        aiService.ingestDocument(saved.getFilePath(), uniqueName, saved.getId(), saved.getDepartment().getId(), saved.getOwner().getId());
 
         return mapToDto(saved, manager);
     }
@@ -263,6 +387,9 @@ public class DocumentService {
         } catch (IOException e) {
             System.err.println("Could not delete main physical file: " + doc.getFilePath());
         }
+
+        // Synchronize deletion in Flask vector DB
+        aiService.deleteDocument(id);
 
         documentRepository.delete(doc);
         auditLogService.log(user, "DELETE", "Deleted document: " + doc.getName());

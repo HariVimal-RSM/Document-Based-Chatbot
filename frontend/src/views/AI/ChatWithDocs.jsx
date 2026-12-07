@@ -29,6 +29,106 @@ import {
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 
+const MarkdownRenderer = ({ content }) => {
+  if (!content) return null;
+
+  const lines = content.split('\n');
+  const renderedElements = [];
+
+  const parseInline = (text) => {
+    let html = text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    // Match bold **text**
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="font-weight: 700; color: #1E293B;">$1</strong>');
+    // Match inline code `code`
+    html = html.replace(/`(.*?)`/g, '<code style="background-color: rgba(0,0,0,0.05); padding: 2px 4px; border-radius: 4px; font-family: monospace; font-size: 0.9em; color: #E11D48;">$1</code>');
+    return <span dangerouslySetInnerHTML={{ __html: html }} />;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    // Horizontal Rule/Divider
+    if (line.match(/^={3,}$/) || line.match(/^-{3,}$/)) {
+      renderedElements.push(<Divider key={`div-${i}`} sx={{ my: 2 }} />);
+      continue;
+    }
+
+    // Headers
+    if (line.startsWith('# ')) {
+      renderedElements.push(
+        <Typography key={i} variant="h5" sx={{ fontWeight: 800, mt: 3, mb: 1.5, color: 'text.primary', fontFamily: 'Poppins' }}>
+          {parseInline(line.substring(2))}
+        </Typography>
+      );
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      renderedElements.push(
+        <Typography key={i} variant="h6" sx={{ fontWeight: 750, mt: 2.5, mb: 1.25, color: 'text.primary', fontFamily: 'Poppins' }}>
+          {parseInline(line.substring(3))}
+        </Typography>
+      );
+      continue;
+    }
+    if (line.startsWith('### ')) {
+      renderedElements.push(
+        <Typography key={i} variant="subtitle1" sx={{ fontWeight: 700, mt: 2, mb: 1, color: 'primary.main', fontFamily: 'Poppins' }}>
+          {parseInline(line.substring(4))}
+        </Typography>
+      );
+      continue;
+    }
+
+    // Bullet points
+    if (line.startsWith('* ') || line.startsWith('- ')) {
+      const cleanLine = line.substring(2);
+      renderedElements.push(
+        <Box key={i} display="flex" alignItems="flex-start" gap={1.5} my={0.75} pl={1}>
+          <Box sx={{ minWidth: 6, height: 6, borderRadius: '50%', bgcolor: 'primary.main', mt: 1.1 }} />
+          <Typography variant="body2" sx={{ lineHeight: 1.7, color: 'text.secondary' }}>
+            {parseInline(cleanLine)}
+          </Typography>
+        </Box>
+      );
+      continue;
+    }
+
+    // Numbered lists
+    const numberedMatch = line.match(/^(\d+)\.\s+(.*)/);
+    if (numberedMatch) {
+      const num = numberedMatch[1];
+      const rest = numberedMatch[2];
+      renderedElements.push(
+        <Box key={i} display="flex" alignItems="flex-start" gap={1.5} my={0.75} pl={1}>
+          <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main', minWidth: 16 }}>
+            {num}.
+          </Typography>
+          <Typography variant="body2" sx={{ lineHeight: 1.7, color: 'text.secondary' }}>
+            {parseInline(rest)}
+          </Typography>
+        </Box>
+      );
+      continue;
+    }
+
+    // Regular paragraphs
+    if (line === '') {
+      renderedElements.push(<Box key={i} sx={{ height: 12 }} />);
+    } else {
+      renderedElements.push(
+        <Typography key={i} variant="body2" sx={{ lineHeight: 1.7, mb: 1.5, color: 'text.secondary' }}>
+          {parseInline(line)}
+        </Typography>
+      );
+    }
+  }
+
+  return <Box>{renderedElements}</Box>;
+};
+
 const ChatWithDocs = () => {
   const { user } = useContext(AuthContext);
   const [messages, setMessages] = useState([]);
@@ -205,7 +305,11 @@ const ChatWithDocs = () => {
                       boxShadow: 1
                     }}
                   >
-                    <Typography variant="body2" style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</Typography>
+                    {msg.sender === 'ai' ? (
+                      <MarkdownRenderer content={msg.text} />
+                    ) : (
+                      <Typography variant="body2" style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</Typography>
+                    )}
                   </Paper>
                   {msg.sender === 'user' && (
                     <Avatar sx={{ bgcolor: 'primary.light', width: 32, height: 32 }}>

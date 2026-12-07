@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 390" width="100%" role="img" aria-label="3D Isometric 4-Tier System Architecture">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b18"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000000" flood-opacity="0.7"/>
+    </filter>
+    <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <style>
+      .packet { stroke-dasharray: 7 7; animation: packetFlow 1.5s linear infinite; }
+      .levitate1 { animation: lev 4.5s ease-in-out infinite; }
+      .levitate2 { animation: lev 4.5s ease-in-out infinite 0.5s; }
+      .levitate3 { animation: lev 4.5s ease-in-out infinite 1.0s; }
+      .levitate4 { animation: lev 4.5s ease-in-out infinite 1.5s; }
+      @keyframes packetFlow { to { stroke-dashoffset: -28; } }
+      @keyframes lev {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+      }
+    </style>
+  </defs>
+
+  <rect width="1100" height="390" rx="20" fill="url(#archBg)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Section Title -->
+  <text x="40" y="42" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="18" font-weight="800">
+    3D System Architecture — How All 4 Services Work Together
+  </text>
+  <text x="40" y="64" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13">
+    Browser UI talks to Spring Boot Backend, which persists data in MySQL and routes AI tasks to Flask + ChromaDB.
+  </text>
+
+  <!-- Animated Connector Pipelines -->
+  <g fill="none" stroke-width="2.6" filter="url(#glowSoft)">
+    <!-- Frontend -> Backend -->
+    <path d="M 248 205 L 306 205" stroke="#38bdf8" class="packet"/>
+    <!-- Backend -> Database -->
+    <path d="M 526 205 L 584 205" stroke="#34d399" class="packet"/>
+    <!-- Backend -> AI Engine (arc underneath) -->
+    <path d="M 416 294 C 416 346, 945 346, 945 294" stroke="#a78bfa" class="packet"/>
+    <!-- Database <-> AI Engine -->
+    <path d="M 804 205 L 862 205" stroke="#fb923c" class="packet"/>
+  </g>
+
+  <!-- Pipeline Labels -->
+  <g font-family="Consolas, monospace" font-size="11" font-weight="700" text-anchor="middle">
+    <rect x="251" y="178" width="52" height="20" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="277" y="191.5" fill="#e0f2fe">JWT</text>
+
+    <rect x="529" y="178" width="52" height="20" rx="6" fill="#064e3b" stroke="#34d399" stroke-width="1"/>
+    <text x="555" y="191.5" fill="#d1fae5">JPA</text>
+
+    <rect x="807" y="178" width="52" height="20" rx="6" fill="#431407" stroke="#fb923c" stroke-width="1"/>
+    <text x="833" y="191.5" fill="#ffedd5">RAG</text>
+
+    <rect x="615" y="330" width="138" height="22" rx="8" fill="#2e1065" stroke="#a78bfa" stroke-width="1"/>
+    <text x="684" y="344.5" fill="#ede9fe">REST AI Requests</text>
+  </g>
+
+  <!-- CARD 1: FRONTEND (3D Extruded) -->
+  <g class="levitate1" filter="url(#cardShadow)">
+    <!-- 3D Extruded Depth -->
+    <rect x="48" y="114" width="206" height="178" rx="16" fill="#082f49" stroke="#0284c7" stroke-width="1.2"/>
+    <!-- Top 3D Card -->
+    <rect x="40" y="104" width="206" height="178" rx="16" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+    <rect x="40" y="104" width="206" height="8" rx="4" fill="#38bdf8"/>
+    <text x="58" y="138" fill="#38bdf8" font-family="Consolas, monospace" font-size="11.5" font-weight="700">TIER 01 · PORT 5173</text>
+    <text x="58" y="164" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="19" font-weight="800">Frontend UI</text>
+    <text x="58" y="188" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12.5">React 18 + Vite + MUI v5</text>
+    <text x="58" y="210" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• 3D Moon &amp; Glass UI</text>
+    <text x="58" y="229" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Document Upload &amp; Chat</text>
+    <text x="58" y="248" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Google Sign-In &amp; Charts</text>
+    <rect x="58" y="260" width="96" height="14" rx="7" fill="#0ea5e9" fill-opacity="0.2"/>
+    <text x="68" y="270.5" fill="#7dd3fc" font-family="Consolas, monospace" font-size="10">frontend/</text>
+  </g>
+
+  <!-- CARD 2: BACKEND (3D Extruded) -->
+  <g class="levitate2" filter="url(#cardShadow)">
+    <rect x="314" y="114" width="212" height="178" rx="16" fill="#064e3b" stroke="#059669" stroke-width="1.2"/>
+    <rect x="306" y="104" width="212" height="178" rx="16" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+    <rect x="306" y="104" width="212" height="8" rx="4" fill="#34d399"/>
+    <text x="324" y="138" fill="#34d399" font-family="Consolas, monospace" font-size="11.5" font-weight="700">TIER 02 · PORT 8080</text>
+    <text x="324" y="164" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="19" font-weight="800">Backend API</text>
+    <text x="324" y="188" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12.5">Spring Boot 3.2 (Java 17)</text>
+    <text x="324" y="210" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• JWT Auth &amp; RBAC Roles</text>
+    <text x="324" y="229" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• File Storage &amp; Approvals</text>
+    <text x="324" y="248" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Resend Deadline Alerts</text>
+    <rect x="324" y="260" width="90" height="14" rx="7" fill="#10b981" fill-opacity="0.2"/>
+    <text x="334" y="270.5" fill="#6ee7b7" font-family="Consolas, monospace" font-size="10">backend/</text>
+  </g>
+
+  <!-- CARD 3: DATABASE (3D Extruded) -->
+  <g class="levitate3" filter="url(#cardShadow)">
+    <rect x="592" y="114" width="212" height="178" rx="16" fill="#431407" stroke="#ea580c" stroke-width="1.2"/>
+    <rect x="584" y="104" width="212" height="178" rx="16" fill="#0f172a" stroke="#fb923c" stroke-width="1.8"/>
+    <rect x="584" y="104" width="212" height="8" rx="4" fill="#fb923c"/>
+    <text x="602" y="138" fill="#fb923c" font-family="Consolas, monospace" font-size="11.5" font-weight="700">TIER 03 · PORT 3306</text>
+    <text x="602" y="164" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="19" font-weight="800">Databases</text>
+    <text x="602" y="188" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12.5">MySQL 8.0 + ChromaDB</text>
+    <text x="602" y="210" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Auto-created rag_db</text>
+    <text x="602" y="229" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Users, Docs &amp; Audit Logs</text>
+    <text x="602" y="248" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Local Vector Embeddings</text>
+    <rect x="602" y="260" width="132" height="14" rx="7" fill="#f97316" fill-opacity="0.2"/>
+    <text x="612" y="270.5" fill="#fdba74" font-family="Consolas, monospace" font-size="10">rag_db + vectordb/</text>
+  </g>
+
+  <!-- CARD 4: AI SERVICES (3D Extruded) -->
+  <g class="levitate4" filter="url(#cardShadow)">
+    <rect x="870" y="114" width="198" height="178" rx="16" fill="#2e1065" stroke="#7c3aed" stroke-width="1.2"/>
+    <rect x="862" y="104" width="198" height="178" rx="16" fill="#0f172a" stroke="#a78bfa" stroke-width="1.8"/>
+    <rect x="862" y="104" width="198" height="8" rx="4" fill="#a78bfa"/>
+    <text x="880" y="138" fill="#a78bfa" font-family="Consolas, monospace" font-size="11.5" font-weight="700">TIER 04 · PORT 5000</text>
+    <text x="880" y="164" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="19" font-weight="800">AI Services</text>
+    <text x="880" y="188" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12.5">Python Flask + LangChain</text>
+    <text x="880" y="210" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Groq Llama 3.3 RAG Chat</text>
+    <text x="880" y="229" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Gemini 2.5 Vision / OCR</text>
+    <text x="880" y="248" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">• Qwen2.5-VL Circuit AI</text>
+    <rect x="880" y="260" width="98" height="14" rx="7" fill="#8b5cf6" fill-opacity="0.2"/>
+    <text x="890" y="270.5" fill="#ddd6fe" font-family="Consolas, monospace" font-size="10">ai-engine/</text>
+  </g>
+</svg>

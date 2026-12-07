@@ -46,6 +46,15 @@ public class UserService {
     }
 
     @Transactional
+    public UserDto registerUser(User user) {
+        user.setRole(Role.EMPLOYEE);
+        user.setActive(true);
+        java.util.List<Department> depts = departmentRepository.findAll();
+        Long deptId = depts.isEmpty() ? null : depts.get(0).getId();
+        return createUser(user, deptId);
+    }
+
+    @Transactional
     public UserDto updateUser(Long id, UserDto userDto) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + id));

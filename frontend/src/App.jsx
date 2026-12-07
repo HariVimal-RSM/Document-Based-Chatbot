@@ -17,6 +17,7 @@ import { getTheme } from './theme';
 // Layout & Security
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import GlobalAtmosphere from './components/Atmosphere/GlobalAtmosphere';
 
 // Views
 import LandingPage from './views/Auth/LandingPage';
@@ -76,6 +77,7 @@ const AppContent = () => {
   return (
     <MuiThemeProvider theme={theme}>
       <CssBaseline />
+      <GlobalAtmosphere />
       <Router>
         <Routes>
           {/* Public Views */}

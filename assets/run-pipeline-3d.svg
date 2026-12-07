@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 185" width="100%" role="img" aria-label="4-Step Startup Sequence 3D Cards">
+  <defs>
+    <linearGradient id="runBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#070b18"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="runShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+    <style>
+      .flow { stroke-dasharray: 5 5; animation: runFlow 1.4s linear infinite; }
+      @keyframes runFlow { to { stroke-dashoffset: -20; } }
+    </style>
+  </defs>
+
+  <rect width="1100" height="185" rx="18" fill="url(#runBg)" stroke="#1e293b" stroke-width="1.4"/>
+
+  <text x="32" y="34" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="800">
+    Startup Order (Open 4 Terminals in Sequence)
+  </text>
+
+  <!-- Animated Arrows -->
+  <g fill="none" stroke-width="2.5" class="flow">
+    <line x1="258" y1="108" x2="294" y2="108" stroke="#fb923c"/>
+    <line x1="522" y1="108" x2="558" y2="108" stroke="#a78bfa"/>
+    <line x1="786" y1="108" x2="822" y2="108" stroke="#34d399"/>
+  </g>
+
+  <!-- Step 1: Database -->
+  <g filter="url(#runShadow)">
+    <rect x="38" y="60" width="220" height="98" rx="14" fill="#431407"/>
+    <rect x="32" y="52" width="220" height="98" rx="14" fill="#111827" stroke="#fb923c" stroke-width="1.6"/>
+    <rect x="46" y="66" width="58" height="20" rx="6" fill="#f97316" fill-opacity="0.22"/>
+    <text x="55" y="80" fill="#fdba74" font-family="Consolas, monospace" font-size="11" font-weight="700">STEP 1</text>
+    <text x="114" y="80" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="15" font-weight="800">Database</text>
+    <text x="46" y="106" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12.5">Start MySQL 8.0 Server</text>
+    <text x="46" y="130" fill="#fdba74" font-family="Consolas, monospace" font-size="11.5">Port :3306 · rag_db</text>
+  </g>
+
+  <!-- Step 2: AI Services -->
+  <g filter="url(#runShadow)">
+    <rect x="302" y="60" width="220" height="98" rx="14" fill="#2e1065"/>
+    <rect x="296" y="52" width="220" height="98" rx="14" fill="#111827" stroke="#a78bfa" stroke-width="1.6"/>
+    <rect x="310" y="66" width="58" height="20" rx="6" fill="#8b5cf6" fill-opacity="0.22"/>
+    <text x="319" y="80" fill="#ddd6fe" font-family="Consolas, monospace" font-size="11" font-weight="700">STEP 2</text>
+    <text x="378" y="80" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="15" font-weight="800">AI Services</text>
+    <text x="310" y="106" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12.5">python app.py (Flask)</text>
+    <text x="310" y="130" fill="#c4b5fd" font-family="Consolas, monospace" font-size="11.5">Port :5000 · ai-engine/</text>
+  </g>
+
+  <!-- Step 3: Backend -->
+  <g filter="url(#runShadow)">
+    <rect x="566" y="60" width="220" height="98" rx="14" fill="#064e3b"/>
+    <rect x="560" y="52" width="220" height="98" rx="14" fill="#111827" stroke="#34d399" stroke-width="1.6"/>
+    <rect x="574" y="66" width="58" height="20" rx="6" fill="#10b981" fill-opacity="0.22"/>
+    <text x="583" y="80" fill="#6ee7b7" font-family="Consolas, monospace" font-size="11" font-weight="700">STEP 3</text>
+    <text x="642" y="80" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="15" font-weight="800">Backend</text>
+    <text x="574" y="106" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12.5">mvnw spring-boot:run</text>
+    <text x="574" y="130" fill="#6ee7b7" font-family="Consolas, monospace" font-size="11.5">Port :8080 · backend/</text>
+  </g>
+
+  <!-- Step 4: Frontend -->
+  <g filter="url(#runShadow)">
+    <rect x="830" y="60" width="232" height="98" rx="14" fill="#082f49"/>
+    <rect x="824" y="52" width="232" height="98" rx="14" fill="#111827" stroke="#38bdf8" stroke-width="1.6"/>
+    <rect x="838" y="66" width="58" height="20" rx="6" fill="#0ea5e9" fill-opacity="0.22"/>
+    <text x="847" y="80" fill="#7dd3fc" font-family="Consolas, monospace" font-size="11" font-weight="700">STEP 4</text>
+    <text x="906" y="80" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="15" font-weight="800">Frontend UI</text>
+    <text x="838" y="106" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="12.5">npm run dev (Vite React)</text>
+    <text x="838" y="130" fill="#7dd3fc" font-family="Consolas, monospace" font-size="11.5">http://localhost:5173</text>
+  </g>
+</svg>

@@ -44,3 +44,14 @@ def get_retriever(k: int = 4, filter: dict = None):
     if filter:
         search_kwargs["filter"] = filter
     return db.as_retriever(search_kwargs=search_kwargs)
+
+def delete_document_from_store(document_id: str):
+    """
+    Deletes all chunks belonging to a document from the Chroma vector store.
+    """
+    db = get_vector_store()
+    db._collection.delete(where={"document_id": document_id})
+    if hasattr(db, "persist"):
+        db.persist()
+    print(f"Successfully deleted document {document_id} from vector store.")
+

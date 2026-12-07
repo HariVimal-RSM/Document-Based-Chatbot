@@ -1,0 +1,300 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="100%" role="img" aria-label="Document-Based Chatbot AeroRAG 3D Hero UI">
+  <defs>
+    <!-- Deep Cosmic Background -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050816"/>
+      <stop offset="50%" stop-color="#0b132b"/>
+      <stop offset="100%" stop-color="#111936"/>
+    </linearGradient>
+
+    <!-- Ambient Glow Blobs -->
+    <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38"/>
+      <stop offset="60%" stop-color="#3b82f6" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#050816" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowPurple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.32"/>
+      <stop offset="65%" stop-color="#6366f1" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#050816" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 3D Sphere Moon Lighting -->
+    <radialGradient id="moonSphere" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#e2e8f0"/>
+      <stop offset="65%" stop-color="#94a3b8"/>
+      <stop offset="88%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </radialGradient>
+
+    <!-- Orbit Ring Gradient -->
+    <linearGradient id="orbitGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.15"/>
+      <stop offset="50%" stop-color="#e0f2fe" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0.25"/>
+    </linearGradient>
+
+    <!-- 3D Glass Card Surface -->
+    <linearGradient id="glassCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>
+    </linearGradient>
+
+    <!-- 3D Card Border Bevel -->
+    <linearGradient id="glassBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#818cf8" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.5"/>
+    </linearGradient>
+
+    <!-- Title Gradient -->
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+
+    <!-- Isometric Cube Faces -->
+    <linearGradient id="cubeTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="cubeLeft" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="cubeRight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <!-- Floor Perspective Fade -->
+    <linearGradient id="gridFade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <!-- Drop Shadows & Glows -->
+    <filter id="shadow3d" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#020617" flood-opacity="0.85"/>
+    </filter>
+    <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <clipPath id="bgClip">
+      <rect width="1200" height="440" rx="22"/>
+    </clipPath>
+    <clipPath id="moonClip">
+      <circle cx="195" cy="215" r="84"/>
+    </clipPath>
+
+    <style>
+      .float-slow { animation: floatSlow 5.5s ease-in-out infinite; }
+      .float-med { animation: floatMed 4.2s ease-in-out infinite; }
+      .pulse-node { animation: pulseNode 2.6s ease-in-out infinite; }
+      .twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+      .orbit-spin { transform-origin: 195px 215px; animation: orbitPulse 6s ease-in-out infinite; }
+      .flow-line { stroke-dasharray: 6 6; animation: dashMove 1.8s linear infinite; }
+
+      @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+      }
+      @keyframes floatMed {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-7px); }
+      }
+      @keyframes pulseNode {
+        0%, 100% { opacity: 0.7; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.15); }
+      }
+      @keyframes twinkle {
+        0%, 100% { opacity: 0.25; }
+        50% { opacity: 0.95; }
+      }
+      @keyframes orbitPulse {
+        0%, 100% { opacity: 0.82; }
+        50% { opacity: 1; }
+      }
+      @keyframes dashMove {
+        to { stroke-dashoffset: -24; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#bgClip)">
+    <!-- Base Cosmic Canvas -->
+    <rect width="1200" height="440" fill="url(#bgGrad)"/>
+
+    <!-- Ambient Radial Halos -->
+    <circle cx="200" cy="215" r="240" fill="url(#glowCyan)"/>
+    <circle cx="960" cy="180" r="260" fill="url(#glowPurple)"/>
+
+    <!-- 3D Perspective Floor Grid -->
+    <g stroke="url(#gridFade)" stroke-width="1">
+      <line x1="600" y1="290" x2="0" y2="440"/>
+      <line x1="600" y1="290" x2="180" y2="440"/>
+      <line x1="600" y1="290" x2="360" y2="440"/>
+      <line x1="600" y1="290" x2="500" y2="440"/>
+      <line x1="600" y1="290" x2="700" y2="440"/>
+      <line x1="600" y1="290" x2="840" y2="440"/>
+      <line x1="600" y1="290" x2="1020" y2="440"/>
+      <line x1="600" y1="290" x2="1200" y2="440"/>
+      <line x1="0" y1="340" x2="1200" y2="340" opacity="0.25"/>
+      <line x1="0" y1="372" x2="1200" y2="372" opacity="0.35"/>
+      <line x1="0" y1="408" x2="1200" y2="408" opacity="0.45"/>
+    </g>
+
+    <!-- Starfield Sparkles -->
+    <g fill="#bae6fd">
+      <circle cx="72" cy="64" r="1.8" class="twinkle"/>
+      <circle cx="340" cy="48" r="1.4" class="twinkle" style="animation-delay:0.8s"/>
+      <circle cx="520" cy="38" r="1.6" class="twinkle" style="animation-delay:1.5s"/>
+      <circle cx="885" cy="52" r="2" class="twinkle" style="animation-delay:0.4s"/>
+      <circle cx="1110" cy="84" r="1.5" class="twinkle" style="animation-delay:1.2s"/>
+      <circle cx="1055" cy="330" r="1.8" class="twinkle" style="animation-delay:2.1s"/>
+      <circle cx="95" cy="360" r="1.5" class="twinkle" style="animation-delay:1.8s"/>
+    </g>
+
+    <!-- LEFT: 3D Rotating Moon & Orbital Ring (Inspired by RotatingMoon3D.jsx) -->
+    <g class="float-slow">
+      <!-- Back Half of 3D Inclined Orbit Ring -->
+      <ellipse cx="195" cy="215" rx="135" ry="44" fill="none" stroke="url(#orbitGrad)" stroke-width="2"
+               transform="rotate(-24 195 215)" opacity="0.45"/>
+
+      <!-- 3D Moon Sphere -->
+      <circle cx="195" cy="215" r="84" fill="url(#moonSphere)" filter="url(#shadow3d)"/>
+
+      <!-- Lunar Craters + AI Neural Constellation inside Moon -->
+      <g clip-path="url(#moonClip)">
+        <ellipse cx="162" cy="182" rx="18" ry="15" fill="#64748b" opacity="0.28"/>
+        <ellipse cx="225" cy="235" rx="22" ry="18" fill="#475569" opacity="0.32"/>
+        <ellipse cx="178" cy="254" rx="14" ry="11" fill="#475569" opacity="0.25"/>
+        <ellipse cx="234" cy="176" rx="12" ry="10" fill="#64748b" opacity="0.2"/>
+
+        <!-- AI Neural Constellation -->
+        <g stroke="#38bdf8" stroke-width="1.3" opacity="0.85">
+          <line x1="150" y1="196" x2="188" y2="174" class="flow-line"/>
+          <line x1="188" y1="174" x2="232" y2="198" class="flow-line"/>
+          <line x1="232" y1="198" x2="205" y2="240" class="flow-line"/>
+          <line x1="205" y1="240" x2="160" y2="230" class="flow-line"/>
+          <line x1="160" y1="230" x2="150" y2="196" class="flow-line"/>
+          <line x1="188" y1="174" x2="205" y2="240"/>
+        </g>
+        <g fill="#ffffff" filter="url(#neonGlow)">
+          <circle cx="150" cy="196" r="3.2"/>
+          <circle cx="188" cy="174" r="3.6"/>
+          <circle cx="232" cy="198" r="3.2"/>
+          <circle cx="205" cy="240" r="3.5"/>
+          <circle cx="160" cy="230" r="2.8"/>
+        </g>
+      </g>
+
+      <!-- Rim Highlight -->
+      <circle cx="195" cy="215" r="84" fill="none" stroke="#e0f2fe" stroke-width="1.5" opacity="0.6"/>
+
+      <!-- Front Arc of 3D Inclined Orbit Ring -->
+      <path d="M 74 268 A 135 44 -24 0 0 316 162" fill="none" stroke="url(#orbitGrad)" stroke-width="2.6"
+            filter="url(#neonGlow)" class="orbit-spin"/>
+      <!-- Orbiting Satellite Node -->
+      <circle cx="308" cy="168" r="5" fill="#38bdf8" filter="url(#neonGlow)"/>
+      <circle cx="88" cy="260" r="4" fill="#a78bfa" filter="url(#neonGlow)"/>
+    </g>
+
+    <!-- CENTER: 3D Extruded Glassmorphic Hero Panel -->
+    <g filter="url(#shadow3d)">
+      <!-- 3D Extruded Bottom/Side Depth Layer -->
+      <rect x="356" y="74" width="584" height="292" rx="22" fill="#0f172a" stroke="#1e3a8a" stroke-width="1.5"/>
+      <!-- Main Elevated Glass Card -->
+      <rect x="348" y="64" width="584" height="292" rx="22" fill="url(#glassCard)" stroke="url(#glassBorder)" stroke-width="1.8"/>
+      <!-- Top Specular Highlight Bar -->
+      <line x1="374" y1="65" x2="906" y2="65" stroke="#ffffff" stroke-width="1.5" opacity="0.35"/>
+    </g>
+
+    <!-- Hero Badge Pill -->
+    <g>
+      <rect x="380" y="92" width="238" height="28" rx="14" fill="#0ea5e9" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.55"/>
+      <circle cx="398" cy="106" r="4.5" fill="#38bdf8" filter="url(#neonGlow)"/>
+      <text x="412" y="110.5" fill="#7dd3fc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" letter-spacing="0.9">AERORAG · 3D AI WORKSPACE</text>
+    </g>
+
+    <!-- Main Hero Title -->
+    <text x="380" y="164" fill="url(#titleGrad)" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="37" font-weight="800" letter-spacing="-0.8">
+      Document-Based Chatbot
+    </text>
+    <text x="380" y="196" fill="#cbd5e1" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="400">
+      Upload PDFs, images &amp; schematics — chat with your knowledge base using RAG.
+    </text>
+
+    <!-- 3D Beveled Stack Status Cards inside Hero -->
+    <g font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+      <!-- Chip 1: Frontend -->
+      <rect x="382" y="232" width="124" height="58" rx="12" fill="#082f49" opacity="0.9"/>
+      <rect x="380" y="228" width="124" height="58" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/>
+      <circle cx="396" cy="246" r="4" fill="#38bdf8"/>
+      <text x="406" y="250" fill="#f8fafc" font-size="12.5" font-weight="700">Frontend</text>
+      <text x="394" y="271" fill="#7dd3fc" font-family="Consolas, monospace" font-size="11.5">React · :5173</text>
+
+      <!-- Chip 2: Backend -->
+      <rect x="518" y="232" width="124" height="58" rx="12" fill="#064e3b" opacity="0.9"/>
+      <rect x="516" y="228" width="124" height="58" rx="12" fill="#0f172a" stroke="#34d399" stroke-width="1.4"/>
+      <circle cx="532" cy="246" r="4" fill="#34d399"/>
+      <text x="542" y="250" fill="#f8fafc" font-size="12.5" font-weight="700">Backend</text>
+      <text x="530" y="271" fill="#6ee7b7" font-family="Consolas, monospace" font-size="11.5">Spring · :8080</text>
+
+      <!-- Chip 3: Database -->
+      <rect x="654" y="232" width="124" height="58" rx="12" fill="#431407" opacity="0.9"/>
+      <rect x="652" y="228" width="124" height="58" rx="12" fill="#0f172a" stroke="#fb923c" stroke-width="1.4"/>
+      <circle cx="668" cy="246" r="4" fill="#fb923c"/>
+      <text x="678" y="250" fill="#f8fafc" font-size="12.5" font-weight="700">Database</text>
+      <text x="666" y="271" fill="#fdba74" font-family="Consolas, monospace" font-size="11.5">MySQL · :3306</text>
+
+      <!-- Chip 4: AI Services -->
+      <rect x="790" y="232" width="124" height="58" rx="12" fill="#2e1065" opacity="0.9"/>
+      <rect x="788" y="228" width="124" height="58" rx="12" fill="#0f172a" stroke="#a78bfa" stroke-width="1.4"/>
+      <circle cx="804" cy="246" r="4" fill="#a78bfa"/>
+      <text x="814" y="250" fill="#f8fafc" font-size="12.5" font-weight="700">AI Services</text>
+      <text x="802" y="271" fill="#c4b5fd" font-family="Consolas, monospace" font-size="11.5">Flask · :5000</text>
+    </g>
+
+    <!-- Subtle Bottom Action Line -->
+    <text x="380" y="328" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12.5">
+      RAG Chat  ·  AI Summarizer  ·  Contract Deadlines  ·  Vision &amp; Circuit Analyzer  ·  JWT RBAC
+    </text>
+
+    <!-- RIGHT: Floating 3D Isometric Cube & Document Card -->
+    <g class="float-med" filter="url(#shadow3d)">
+      <!-- Isometric 3D Cube Base -->
+      <g transform="translate(1045, 195)">
+        <!-- Top Face -->
+        <polygon points="0,-54 58,-24 0,6 -58,-24" fill="url(#cubeTop)" stroke="#bae6fd" stroke-width="1.2"/>
+        <!-- Left Face -->
+        <polygon points="-58,-24 0,6 0,72 -58,42" fill="url(#cubeLeft)" stroke="#60a5fa" stroke-width="1"/>
+        <!-- Right Face -->
+        <polygon points="58,-24 0,6 0,72 58,42" fill="url(#cubeRight)" stroke="#818cf8" stroke-width="1"/>
+        <!-- Floating AI Core Ring -->
+        <ellipse cx="0" cy="-24" rx="28" ry="13" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.85"/>
+        <circle cx="0" cy="-24" r="5" fill="#ffffff" filter="url(#neonGlow)"/>
+      </g>
+
+      <!-- Floating Mini 3D Chat Card -->
+      <g transform="translate(972, 278)">
+        <rect x="4" y="4" width="152" height="58" rx="12" fill="#020617" opacity="0.85"/>
+        <rect x="0" y="0" width="152" height="58" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/>
+        <rect x="14" y="14" width="68" height="8" rx="4" fill="#38bdf8" opacity="0.9"/>
+        <rect x="14" y="29" width="118" height="6" rx="3" fill="#94a3b8" opacity="0.7"/>
+        <rect x="14" y="40" width="88" height="6" rx="3" fill="#64748b" opacity="0.7"/>
+      </g>
+    </g>
+
+    <!-- Outer Subtle Frame -->
+    <rect x="1" y="1" width="1198" height="438" rx="22" fill="none" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="1.5"/>
+  </g>
+</svg>

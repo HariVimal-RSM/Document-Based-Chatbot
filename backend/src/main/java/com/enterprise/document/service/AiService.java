@@ -47,6 +47,29 @@ public class AiService {
         }
     }
 
+    public void deleteDocument(Long docId) {
+        String url = aiEngineUrl + "/api/delete";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        Map<String, Object> requestBody = new HashMap<>();
+        requestBody.put("document_id", docId.toString());
+
+        HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(requestBody, headers);
+
+        try {
+            ResponseEntity<Map> response = restTemplate.postForEntity(url, requestEntity, Map.class);
+            if (response.getStatusCode() != HttpStatus.OK) {
+                System.err.println("Failed to delete document in AI engine. Status: " + response.getStatusCode());
+            } else {
+                System.out.println("Successfully requested deletion of document " + docId + " from vector store.");
+            }
+        } catch (Exception e) {
+            System.err.println("Error calling AI Delete endpoint: " + e.getMessage());
+        }
+    }
+
     public String chatWithDocs(String question, Long deptId, Long docId) {
         String url = aiEngineUrl + "/api/chat";
         

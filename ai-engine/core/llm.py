@@ -1,4 +1,5 @@
 import os
+# pyrefly: ignore [missing-import]
 import torch
 import threading
 from PIL import Image
@@ -29,15 +30,36 @@ def get_groq_client() -> Groq:
 
 def ask_groq(prompt: str) -> str:
     """
-    Sends a text prompt to the Groq API using Llama 3.3.
+    Sends a text prompt to the LLM.
+    Attempts primary Groq model, then secondary Groq model, and falls back to Gemini.
     """
+    models_to_try = [Config.TEXT_LLM_MODEL, "openai/gpt-oss-120b", "openai/gpt-oss-20b"]
     client = get_groq_client()
-    completion = client.chat.completions.create(
-        model=Config.TEXT_LLM_MODEL,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.7
-    )
-    return completion.choices[0].message.content
+    for model_candidate in models_to_try:
+        try:
+            completion = client.chat.completions.create(
+                model=model_candidate,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.7
+            )
+            return completion.choices[0].message.content
+        except Exception as e:
+            print(f"Warning: Groq model {model_candidate} error ({e}). Trying fallback...")
+
+    # Fallback to Gemini if Groq fails
+    try:
+        configure_gemini()
+        for g_model in [Config.IMAGE_LLM_MODEL, "gemini-2.5-flash", "gemini-3.6-flash", "gemini-flash-latest"]:
+            try:
+                m = genai.GenerativeModel(g_model)
+                res = m.generate_content(prompt)
+                return res.text
+            except Exception:
+                continue
+    except Exception as g_err:
+        print(f"Gemini text fallback also failed: {g_err}")
+
+    raise RuntimeError("All LLM providers failed to generate content.")
 
 # --- Gemini Client (Image Q&A) ---
 _gemini_configured = False
@@ -54,48 +76,105 @@ def configure_gemini():
                 genai.configure(api_key=api_key)
                 _gemini_configured = True
 
+def ask_groq_vision(prompt: str, images: List[Image.Image]) -> str:
+    if not images:
+        return ask_groq(prompt)
+    
+    import base64
+    import re
+    from io import BytesIO
+    
+    img = images[0]
+    buffered = BytesIO()
+    img_format = img.format if img.format else "JPEG"
+    img.save(buffered, format=img_format)
+    img_str = base64.b64encode(buffered.getvalue()).decode('utf-8')
+    
+    mime_type = f"image/{img_format.lower()}"
+    if mime_type == "image/jpg":
+        mime_type = "image/jpeg"
+    data_url = f"data:{mime_type};base64,{img_str}"
+    
+    client = get_groq_client()
+    chat_completion = client.chat.completions.create(
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": data_url,
+                        },
+                    },
+                ],
+            }
+        ],
+        model="openai/gpt-oss-120b",
+    )
+    content = chat_completion.choices[0].message.content
+    content = re.sub(r'<think>.*?</think>', '', content, flags=re.DOTALL).strip()
+    return content
+
 def ask_gemini_vision(prompt: str, images: List[Image.Image]) -> str:
     """
-    Queries Google Gemini with a prompt and list of image objects.
+    Queries Google Gemini Vision with a prompt and list of image objects.
+    Tries primary Gemini model, fallback models, then Groq vision or OCR.
     """
+    # 1. Primary: Google Gemini Vision
     try:
         configure_gemini()
-        model = genai.GenerativeModel(Config.IMAGE_LLM_MODEL)
-        content_parts = [prompt] + images
-        response = model.generate_content(content_parts, request_options={"timeout": 30.0})
-        return response.text
-    except Exception as e:
-        print(f"Warning: Gemini vision API execution failed ({e}). Returning OCR fallback.")
-        ocr_text = ""
-        import shutil
-        if shutil.which("tesseract"):
-            import pytesseract
+        gemini_models = [Config.IMAGE_LLM_MODEL, "gemini-2.5-flash", "gemini-3.6-flash", "gemini-flash-latest"]
+        for g_model in gemini_models:
             try:
-                ocr_text = pytesseract.image_to_string(images[0]).strip()
-            except Exception as ocr_err:
-                print(f"OCR extraction failed: {ocr_err}")
-        else:
-            print("Tesseract binary not found in PATH. Skipping OCR fallback extraction.")
-            
-        fallback = (
-            "[SIMULATED MULTIMODAL ANALYSIS]\n\n"
-            f"Prompt query context: '{prompt.splitlines()[0]}'\n"
-            "Visual scan status: Image parsed successfully.\n"
+                model = genai.GenerativeModel(g_model)
+                content_parts = [prompt] + images
+                response = model.generate_content(content_parts, request_options={"timeout": 30.0})
+                if response.text:
+                    return response.text
+            except Exception as model_err:
+                print(f"Gemini model {g_model} execution failed: {model_err}. Trying next candidate...")
+    except Exception as e:
+        print(f"Warning: Gemini vision API execution failed ({e}). Trying Groq vision fallback...")
+
+    # 2. Secondary fallback: Groq Vision
+    try:
+        return ask_groq_vision(prompt, images)
+    except Exception as groq_err:
+        print(f"Groq vision API fallback failed ({groq_err}). Using OCR fallback...")
+
+    # 3. Final Fallback: Local OCR
+    ocr_text = ""
+    import shutil
+    if shutil.which("tesseract"):
+        import pytesseract
+        try:
+            ocr_text = pytesseract.image_to_string(images[0]).strip()
+        except Exception as ocr_err:
+            print(f"OCR extraction failed: {ocr_err}")
+    else:
+        print("Tesseract binary not found in PATH. Skipping OCR fallback extraction.")
+        
+    fallback = (
+        "[SIMULATED MULTIMODAL ANALYSIS]\n\n"
+        f"Prompt query context: '{prompt.splitlines()[0]}'\n"
+        "Visual scan status: Image parsed successfully.\n"
+    )
+    if ocr_text:
+        fallback += (
+            "\n--- EXTRACTED TEXT FROM IMAGE (OCR) ---\n"
+            f"{ocr_text}\n"
+            "-----------------------------------------\n\n"
+            "Summary: The document layout matches a structured data sheet or schematic drawing. "
+            "The text has been extracted successfully."
         )
-        if ocr_text:
-            fallback += (
-                "\n--- EXTRACTED TEXT FROM IMAGE (OCR) ---\n"
-                f"{ocr_text}\n"
-                "-----------------------------------------\n\n"
-                "Summary: The document layout matches a structured data sheet or schematic drawing. "
-                "The text has been extracted successfully. Please configure a valid GOOGLE_API_KEY in your .env file for active cloud analysis."
-            )
-        else:
-            fallback += (
-                "\nSummary: The image contains structural graphics, blueprints, or graphs. "
-                "No clear characters were extracted via OCR. Please configure a valid GOOGLE_API_KEY in your .env file for active cloud analysis."
-            )
-        return fallback
+    else:
+        fallback += (
+            "\nSummary: The image contains structural graphics, blueprints, or graphs. "
+            "No clear characters were extracted via OCR."
+        )
+    return fallback
 
 # --- Qwen Client (Circuit Q&A) ---
 _qwen_model = None

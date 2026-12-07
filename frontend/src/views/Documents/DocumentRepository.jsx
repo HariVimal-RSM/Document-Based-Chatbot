@@ -728,13 +728,41 @@ const DocumentRepository = () => {
             Are you sure you want to permanently delete document '{activeDoc?.name}'? This will delete all physical files and version histories.
           </DialogContentText>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3 }}>
-          <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
+        <DialogActions sx={{ px: 3, pb: 3, gap: 1.5 }}>
+          <Button 
+            onClick={() => setDeleteOpen(false)}
+            sx={{
+              color: 'text.secondary',
+              fontWeight: 700,
+              textTransform: 'none',
+              px: 2.5,
+              py: 1,
+              borderRadius: 2,
+              '&:hover': {
+                bgcolor: 'rgba(0,0,0,0.04)',
+              }
+            }}
+          >
+            Cancel
+          </Button>
           <Button 
             variant="contained" 
-            color="error" 
             onClick={() => deleteMutation.mutate(activeDoc.id)}
             disabled={deleteMutation.isPending}
+            sx={{
+              background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+              color: 'white',
+              px: 3,
+              py: 1,
+              borderRadius: 2,
+              fontWeight: 700,
+              textTransform: 'none',
+              boxShadow: '0 4px 12px rgba(239, 68, 68, 0.25)',
+              '&:hover': {
+                background: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+                boxShadow: '0 6px 16px rgba(239, 68, 68, 0.35)',
+              }
+            }}
           >
             Delete
           </Button>

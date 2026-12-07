@@ -31,6 +31,7 @@ import {
   Menu as MenuOpenIcon,
   ChevronLeft as ChevronLeftIcon
 } from 'lucide-react';
+import MoonLogo from './Branding/MoonLogo';
 
 const DRAWER_WIDTH = 260;
 
@@ -64,33 +65,11 @@ const Sidebar = ({ mobileOpen, handleDrawerToggle, collapsed, toggleCollapse }) 
 
   const menuContent = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper' }}>
-      {/* Brand Header */}
+      {/* Brand Header with MoonLogo */}
       <Box sx={{ p: 2.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box
-            sx={{
-              width: 32,
-              height: 32,
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #2563EB 0%, #06B6D4 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#fff',
-              fontWeight: 800,
-              fontSize: '1.1rem'
-            }}
-          >
-            A
-          </Box>
-          {!collapsed && (
-            <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-1px' }} className="gradient-text">
-              AeroRAG
-            </Typography>
-          )}
-        </Box>
+        <MoonLogo size={collapsed ? "xs" : "sm"} showText={!collapsed} subtitle="" linkTo="/" />
         {!collapsed && (
-          <IconButton onClick={toggleCollapse} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
+          <IconButton onClick={toggleCollapse} sx={{ display: { xs: 'none', md: 'inline-flex' }, color: 'text.secondary' }}>
             <ChevronLeftIcon size={18} />
           </IconButton>
         )}

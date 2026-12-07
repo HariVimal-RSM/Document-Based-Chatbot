@@ -48,6 +48,7 @@ const DeadlineExtractor = () => {
     onSuccess: (data) => {
       setDeadlines(data.deadlines);
       toast.success('Deadlines successfully extracted!');
+      window.dispatchEvent(new Event('refreshNotifications'));
     },
     onError: (err) => {
       toast.error('Failed to extract deadlines: ' + (err.response?.data?.message || err.message));

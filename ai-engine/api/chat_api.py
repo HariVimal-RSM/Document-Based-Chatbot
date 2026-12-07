@@ -225,3 +225,37 @@ def search():
             "status": "error",
             "message": f"Semantic search failed: {str(e)}"
         }), 500
+
+@chat_blueprint.route("/delete", methods=["POST"])
+def delete_document():
+    """
+    POST /api/delete
+    JSON: {"document_id": "..."}
+    Or form data: 'document_id'
+    """
+    document_id = None
+    if request.is_json:
+        data = request.get_json()
+        document_id = data.get("document_id")
+    else:
+        document_id = request.form.get("document_id")
+        
+    if not document_id:
+        return jsonify({
+            "status": "error",
+            "message": "Missing required parameter: 'document_id'"
+        }), 400
+        
+    try:
+        from core.vector_store import delete_document_from_store
+        delete_document_from_store(str(document_id))
+        return jsonify({
+            "status": "success",
+            "message": f"Document {document_id} deleted successfully from vector store."
+        }), 200
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": f"Failed to delete document from vector store: {str(e)}"
+        }), 500
+

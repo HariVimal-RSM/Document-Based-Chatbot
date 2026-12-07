@@ -33,6 +33,14 @@ export const AuthProvider = ({ children }) => {
     return userData;
   };
 
+  const loginWithGoogle = async (idToken) => {
+    const res = await api.post('/api/auth/google-login', { idToken });
+    const { token, ...userData } = res.data;
+    localStorage.setItem('token', token);
+    setUser(userData);
+    return userData;
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     setUser(null);
@@ -47,6 +55,7 @@ export const AuthProvider = ({ children }) => {
       user, 
       loading, 
       login, 
+      loginWithGoogle,
       logout, 
       updateProfile, 
       isAdmin: user?.role === 'ADMIN', 

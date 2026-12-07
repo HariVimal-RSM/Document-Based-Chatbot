@@ -25,6 +25,13 @@ def create_app():
     app.register_blueprint(image_blueprint, url_prefix="/api")
     app.register_blueprint(circuit_blueprint, url_prefix="/api")
     
+    # Pre-warm embedding model to prevent first-query latency and cold-start network race conditions
+    try:
+        from core.embedding import get_embedding_model
+        get_embedding_model()
+    except Exception as e:
+        print(f"Warning: Failed to pre-warm embedding model: {e}")
+    
     # Root Health Check / API Index
     @app.route("/", methods=["GET"])
     def index():
