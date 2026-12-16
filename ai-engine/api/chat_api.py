@@ -170,10 +170,11 @@ def chat():
 
     # 2. Query documents and return answer
     try:
-        answer = rag_text.query_documents(question, filter_dict=filter_dict)
+        result = rag_text.query_documents(question, filter_dict=filter_dict, include_sources=True)
         return jsonify({
             "status": "success",
-            "answer": answer,
+            "answer": result["answer"],
+            "sources": result["sources"],
             "file_indexed": file_uploaded
         }), 200
     except ValueError as e:

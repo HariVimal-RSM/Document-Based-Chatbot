@@ -17,15 +17,25 @@ def extract_text_from_file(file_path: str) -> str:
     if ext == ".pdf":
         reader = PdfReader(file_path)
         pages = []
-        for page in reader.pages:
+        for page_number, page in enumerate(reader.pages, start=1):
             txt = page.extract_text()
             if txt:
-                pages.append(txt)
-        text_content = "\n".join(pages)
+                pages.append(f"[Page {page_number}]\n{txt}")
+        text_content = "\n\n".join(pages)
 
     elif ext == ".docx":
         doc = Document(file_path)
-        text_content = "\n".join([para.text for para in doc.paragraphs])
+        parts = []
+        for paragraph in doc.paragraphs:
+            if paragraph.text.strip():
+                parts.append(paragraph.text.strip())
+        for table in doc.tables:
+            table_rows = []
+            for row in table.rows:
+                table_rows.append(" | ".join(cell.text.strip().replace("\n", " ") for cell in row.cells))
+            if table_rows:
+                parts.append("[Table]\n" + "\n".join(table_rows))
+        text_content = "\n".join(parts)
 
     elif ext == ".csv":
         df = pd.read_csv(file_path)

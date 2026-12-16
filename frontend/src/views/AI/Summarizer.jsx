@@ -26,6 +26,8 @@ import {
   MenuBook as OverviewIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const MarkdownRenderer = ({ content }) => {
   if (!content) return null;
@@ -132,6 +134,7 @@ const Summarizer = () => {
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [summary, setSummary] = useState('');
   const [tabValue, setTabValue] = useState(0);
+  const summaryTimer = useOperationTimer();
 
   // Fetch approved documents in the department
   const { data: documents, isLoading } = useQuery({
@@ -144,16 +147,20 @@ const Summarizer = () => {
 
   // Summarize Mutation
   const summarizeMutation = useMutation({
+    onMutate: () => summaryTimer.start('Extracting document text and generating summary...'),
     mutationFn: async (id) => {
       const res = await api.post(`/api/ai/summarize/${id}`);
       return res.data;
     },
     onSuccess: (data) => {
       setSummary(data.summary);
+      summaryTimer.finish('Document summary completed successfully.');
       toast.success('Document summary generated successfully.');
     },
     onError: (err) => {
-      toast.error('Summarization failed: ' + (err.response?.data?.message || err.message));
+      const message = 'Summarization failed: ' + (err.response?.data?.message || err.message);
+      summaryTimer.fail(message);
+      toast.error(message);
     }
   });
 
@@ -261,10 +268,14 @@ const Summarizer = () => {
             {/* Display summary */}
             <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 3 }}>
               {summarizeMutation.isPending ? (
-                <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" height="100%" gap={2}>
-                  <CircularProgress />
-                  <Typography variant="body2" color="text.secondary">Parsing file structure and condensing content...</Typography>
-                </Box>
+                <OperationLoader
+                  title="Document Summarization"
+                  status="running"
+                  message={summaryTimer.message}
+                  elapsedMs={summaryTimer.elapsedMs}
+                  compact
+                  centered
+                />
               ) : !summary ? (
                 <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" height="100%" color="text.secondary">
                   <SummarizeIcon sx={{ fontSize: 48, opacity: 0.6, mb: 1.5 }} />

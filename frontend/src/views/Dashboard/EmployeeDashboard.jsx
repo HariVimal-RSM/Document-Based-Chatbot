@@ -28,6 +28,8 @@ import {
   Send as SendIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const EmployeeDashboard = () => {
   const queryClient = useQueryClient();
@@ -42,6 +44,7 @@ const EmployeeDashboard = () => {
   const [category, setCategory] = useState('Engineering');
   const [tagsInput, setTagsInput] = useState('');
   const [uploading, setUploading] = useState(false);
+  const uploadTimer = useOperationTimer();
 
   const { data: docs, isLoading: docsLoading } = useQuery({
     queryKey: ['employeeDocs'],
@@ -81,6 +84,7 @@ const EmployeeDashboard = () => {
       return;
     }
     setUploading(true);
+    uploadTimer.start('Uploading document to the repository...');
     const formData = new FormData();
     formData.append('file', file);
     formData.append('category', category);
@@ -91,14 +95,20 @@ const EmployeeDashboard = () => {
 
     try {
       await api.post('/api/documents/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (event) => {
+          if (event.total) uploadTimer.updateStatus('Uploading document...', Math.round((event.loaded / event.total) * 100));
+        }
       });
+      uploadTimer.finish('Document uploaded and indexed successfully.');
       toast.success('Document uploaded successfully.');
       setFile(null);
       setTagsInput('');
       queryClient.invalidateQueries({ queryKey: ['employeeDocs'] });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Upload failed.');
+      const message = err.response?.data?.message || 'Upload failed.';
+      uploadTimer.fail(message);
+      toast.error(message);
     } finally {
       setUploading(false);
     }
@@ -130,6 +140,20 @@ const EmployeeDashboard = () => {
             <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <UploadIcon color="primary" /> Quick Document Upload
             </Typography>
+            {uploadTimer.status !== 'idle' && (
+              <Box sx={{ mb: 2 }}>
+                <OperationLoader
+                  title="Document Upload"
+                  status={uploadTimer.status}
+                  message={uploadTimer.message}
+                  elapsedMs={uploadTimer.elapsedMs}
+                  completedInMs={uploadTimer.completedInMs}
+                  progress={uploadTimer.progress}
+                  error={uploadTimer.error}
+                  compact
+                />
+              </Box>
+            )}
             <form onSubmit={handleUpload}>
               <Box display="flex" flexDirection="column" gap={2}>
                 <Button

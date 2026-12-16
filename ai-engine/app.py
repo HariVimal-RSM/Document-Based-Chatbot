@@ -18,12 +18,14 @@ def create_app():
     from api.deadline_api import deadline_blueprint
     from api.image_api import image_blueprint
     from api.circuit_api import circuit_blueprint
+    from api.comparison_api import comparison_blueprint
     
     app.register_blueprint(chat_blueprint, url_prefix="/api")
     app.register_blueprint(summary_blueprint, url_prefix="/api")
     app.register_blueprint(deadline_blueprint, url_prefix="/api")
     app.register_blueprint(image_blueprint, url_prefix="/api")
     app.register_blueprint(circuit_blueprint, url_prefix="/api")
+    app.register_blueprint(comparison_blueprint, url_prefix="/api")
     
     # Pre-warm embedding model to prevent first-query latency and cold-start network race conditions
     try:
@@ -44,7 +46,8 @@ def create_app():
                 {"method": "POST", "path": "/api/summarize", "desc": "Document Summarization"},
                 {"method": "POST", "path": "/api/deadlines", "desc": "Deadline extraction and consolidation"},
                 {"method": "POST", "path": "/api/image-analysis", "desc": "Standard image Q&A with OCR fallback"},
-                {"method": "POST", "path": "/api/circuit-analysis", "desc": "Local circuit diagram explanation"}
+                {"method": "POST", "path": "/api/circuit-analysis", "desc": "Local circuit diagram explanation"},
+                {"method": "POST", "path": "/api/compare", "desc": "AI smart document comparison"}
             ]
         }), 200
 

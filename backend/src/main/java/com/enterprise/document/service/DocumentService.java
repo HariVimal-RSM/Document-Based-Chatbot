@@ -1,5 +1,8 @@
 package com.enterprise.document.service;
 
+import com.enterprise.document.dto.ComparisonFinding;
+import com.enterprise.document.dto.DocumentComparisonRequest;
+import com.enterprise.document.dto.DocumentComparisonResponse;
 import com.enterprise.document.dto.DocumentDto;
 import com.enterprise.document.entity.*;
 import com.enterprise.document.exception.BadRequestException;
@@ -441,6 +444,81 @@ public class DocumentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + id));
         validateDepartmentAccess(user, doc.getDepartment().getId());
         return new File(doc.getFilePath());
+    }
+
+    public DocumentComparisonResponse compareDocuments(DocumentComparisonRequest request, User user) {
+        if (request == null || request.getDocumentAId() == null || request.getDocumentBId() == null) {
+            throw new BadRequestException("Both Document A and Document B are required.");
+        }
+        if (request.getDocumentAId().equals(request.getDocumentBId())) {
+            throw new BadRequestException("Select two different documents to compare.");
+        }
+
+        Document docA = getDocumentById(request.getDocumentAId(), user);
+        Document docB = getDocumentById(request.getDocumentBId(), user);
+
+        for (Document document : List.of(docA, docB)) {
+            String extension = document.getFileType() != null ? document.getFileType().toLowerCase(Locale.ROOT) : "";
+            if (!ALLOWED_EXTENSIONS.contains(extension)) {
+                throw new BadRequestException("Unsupported file type for comparison: " + document.getName());
+            }
+            if (!new File(document.getFilePath()).isFile()) {
+                throw new ResourceNotFoundException("Document file is missing: " + document.getName());
+            }
+        }
+
+        Map<String, Object> report = aiService.compareDocuments(
+                new File(docA.getFilePath()), docA.getName(),
+                new File(docB.getFilePath()), docB.getName());
+
+        auditLogService.log(user, "AI_DOCUMENT_COMPARISON",
+                "Compared documents '" + docA.getName() + "' and '" + docB.getName() + "'");
+
+        return DocumentComparisonResponse.builder()
+                .documentA(toText(report.get("document_a"), docA.getName()))
+                .documentB(toText(report.get("document_b"), docB.getName()))
+                .similarityScore(toDouble(report.get("similarity_score")))
+                .executiveSummary(toText(report.get("executive_summary"), "Comparison completed."))
+                .similarities(parseFindings(report.get("similarities")))
+                .differences(parseFindings(report.get("differences")))
+                .addedContent(parseFindings(report.get("added_content")))
+                .removedContent(parseFindings(report.get("removed_content")))
+                .modifiedContent(parseFindings(report.get("modified_content")))
+                .importantFindings(parseFindings(report.get("important_findings")))
+                .build();
+    }
+
+    private String toText(Object value, String fallback) {
+        if (value == null) return fallback;
+        String text = value.toString().trim();
+        return text.isEmpty() ? fallback : text;
+    }
+
+    private Double toDouble(Object value) {
+        if (value == null) return 0.0;
+        try {
+            return Double.parseDouble(value.toString());
+        } catch (NumberFormatException ex) {
+            return 0.0;
+        }
+    }
+
+    private List<ComparisonFinding> parseFindings(Object raw) {
+        if (!(raw instanceof List<?> items)) return Collections.emptyList();
+        List<ComparisonFinding> findings = new ArrayList<>();
+        for (Object item : items) {
+            if (item instanceof String text) {
+                findings.add(ComparisonFinding.builder().text(text).build());
+            } else if (item instanceof Map<?, ?> map) {
+                findings.add(ComparisonFinding.builder()
+                        .text(map.get("text") != null ? map.get("text").toString() : "")
+                        .document(map.get("document") != null ? map.get("document").toString() : null)
+                        .page(map.get("page"))
+                        .section(map.get("section") != null ? map.get("section").toString() : null)
+                        .build());
+            }
+        }
+        return findings;
     }
 
     public List<DocumentDto> getFavoritesForUser(User user) {

@@ -8,19 +8,18 @@ _nlp = None
 def get_spacy_model():
     """
     Lazily loads the spaCy model.
-    Raises a RuntimeError if the 'en_core_web_sm' model is not installed.
+    Falls back to a blank English pipeline with a rule-based sentencizer
+    if 'en_core_web_sm' is not installed.
     """
     global _nlp
     if _nlp is None:
+        import spacy
         try:
-            import spacy
             _nlp = spacy.load("en_core_web_sm")
         except OSError:
-            raise RuntimeError(
-                "spaCy model 'en_core_web_sm' is not installed. "
-                "Please install it before running the server using: "
-                "python -m spacy download en_core_web_sm"
-            )
+            print("Warning: spaCy model 'en_core_web_sm' is not installed; falling back to blank English sentencizer.")
+            _nlp = spacy.blank("en")
+            _nlp.add_pipe("sentencizer")
     return _nlp
 
 # Deadline detection keywords (order determines priority if matches overlap)

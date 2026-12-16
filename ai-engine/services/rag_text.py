@@ -31,7 +31,7 @@ def ingest_document(file_path: str, filename: str, metadata: dict = None):
     add_documents_to_store(chunks)
     print(f"Finished ingesting {filename}")
 
-def query_documents(question: str, filter_dict: dict = None) -> str:
+def query_documents(question: str, filter_dict: dict = None, include_sources: bool = False):
     """
     Retrieves context for a question from the vector database,
     and runs Q&A via Groq.
@@ -39,17 +39,36 @@ def query_documents(question: str, filter_dict: dict = None) -> str:
     # 1. Get retriever and invoke query
     retriever = get_retriever(filter=filter_dict)
     relevant_docs = retriever.invoke(question)
-    
+
     # 2. Extract and concatenate context
     context = "\n\n".join([doc.page_content for doc in relevant_docs])
+
+    sources = []
+    seen_sources = set()
+    import re
+    uuid_prefix = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_", re.I)
+    for doc in relevant_docs:
+        metadata = getattr(doc, "metadata", {}) or {}
+        source = metadata.get("source")
+        if not isinstance(source, str) or not source.strip():
+            continue
+        source = uuid_prefix.sub("", source.strip())
+        if source and source not in seen_sources:
+            seen_sources.add(source)
+            sources.append(source)
+
     if not context.strip():
-        return "No relevant context found in the uploaded documents."
-        
-    # 3. Format RAG prompt
-    prompt = get_rag_qa_prompt(context, question)
-    
-    # 4. Generate answer
-    return ask_groq(prompt)
+        answer = "No relevant context found in the uploaded documents."
+    else:
+        # 3. Format RAG prompt
+        prompt = get_rag_qa_prompt(context, question)
+
+        # 4. Generate answer
+        answer = ask_groq(prompt)
+
+    if include_sources:
+        return {"answer": answer, "sources": sources}
+    return answer
 
 def semantic_search(query: str, filter_dict: dict = None):
     """

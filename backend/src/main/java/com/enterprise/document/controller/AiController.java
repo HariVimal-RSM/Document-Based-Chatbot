@@ -19,6 +19,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -51,15 +54,32 @@ public class AiController {
             documentService.validateDepartmentAccess(user, doc.getDepartment().getId());
         }
 
-        String answer = aiService.chatWithDocs(request.getQuestion(), deptId, docId);
-        
-        auditLogService.log(user, "AI_CHAT", "Asked AI: '" + request.getQuestion() + "'" + 
+        Map<String, Object> aiResult = aiService.chatWithDocsResponse(request.getQuestion(), deptId, docId);
+        String answer = aiResult.get("answer") != null ? aiResult.get("answer").toString() : null;
+
+        List<String> sources = new ArrayList<>();
+        Object rawSources = aiResult.get("sources");
+        if (rawSources instanceof List<?>) {
+            LinkedHashSet<String> uniqueSources = new LinkedHashSet<>();
+            for (Object source : (List<?>) rawSources) {
+                if (source instanceof String) {
+                    String filename = ((String) source).trim();
+                    if (!filename.isEmpty()) {
+                        uniqueSources.add(filename);
+                    }
+                }
+            }
+            sources.addAll(uniqueSources);
+        }
+
+        auditLogService.log(user, "AI_CHAT", "Asked AI: '" + request.getQuestion() + "'" +
                 (docId != null ? " (On Document ID: " + docId + ")" : " (On Department ID: " + deptId + ")"));
 
         return ResponseEntity.ok(
                 AiResponse.builder()
                         .answer(answer)
                         .fileIndexed(false)
+                        .sources(sources)
                         .build()
         );
     }

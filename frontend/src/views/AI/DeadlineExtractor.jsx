@@ -24,11 +24,14 @@ import {
   Timeline as TimelineIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const DeadlineExtractor = () => {
   const { user } = useContext(AuthContext);
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [deadlines, setDeadlines] = useState(null);
+  const deadlineTimer = useOperationTimer();
 
   // Fetch approved documents in department
   const { data: documents, isLoading } = useQuery({
@@ -41,17 +44,21 @@ const DeadlineExtractor = () => {
 
   // Extract Deadlines Mutation
   const extractMutation = useMutation({
+    onMutate: () => deadlineTimer.start('Reading document and identifying important dates...'),
     mutationFn: async (id) => {
       const res = await api.post(`/api/ai/deadlines/${id}`);
       return res.data;
     },
     onSuccess: (data) => {
       setDeadlines(data.deadlines);
+      deadlineTimer.finish('Deadline extraction completed successfully.');
       toast.success('Deadlines successfully extracted!');
       window.dispatchEvent(new Event('refreshNotifications'));
     },
     onError: (err) => {
-      toast.error('Failed to extract deadlines: ' + (err.response?.data?.message || err.message));
+      const message = 'Failed to extract deadlines: ' + (err.response?.data?.message || err.message);
+      deadlineTimer.fail(message);
+      toast.error(message);
     }
   });
 
@@ -162,10 +169,14 @@ const DeadlineExtractor = () => {
 
             <Box sx={{ flexGrow: 1, overflowY: 'auto', mt: 2 }}>
               {extractMutation.isPending ? (
-                <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" height="100%" gap={2}>
-                  <CircularProgress />
-                  <Typography variant="body2" color="text.secondary">Scanning document pages for legal deadlines...</Typography>
-                </Box>
+                <OperationLoader
+                  title="Deadline Extraction"
+                  status="running"
+                  message={deadlineTimer.message}
+                  elapsedMs={deadlineTimer.elapsedMs}
+                  compact
+                  centered
+                />
               ) : !deadlines ? (
                 <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" height="100%" color="text.secondary">
                   <DeadlineIcon sx={{ fontSize: 48, opacity: 0.6, mb: 1.5 }} />

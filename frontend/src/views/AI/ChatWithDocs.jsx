@@ -17,7 +17,10 @@ import {
   Divider,
   Paper,
   Avatar,
-  CircularProgress
+  CircularProgress,
+  Chip,
+  Collapse,
+  Tooltip
 } from '@mui/material';
 import {
   Description as DocIcon,
@@ -25,9 +28,14 @@ import {
   Psychology as AiIcon,
   Person as UserIcon,
   RadioButtonChecked as SelectedIcon,
-  RadioButtonUnchecked as UnselectedIcon
+  RadioButtonUnchecked as UnselectedIcon,
+  ContentCopy as CopyIcon,
+  Refresh as RefreshIcon,
+  ExpandMore as ExpandMoreIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const MarkdownRenderer = ({ content }) => {
   if (!content) return null;
@@ -129,12 +137,64 @@ const MarkdownRenderer = ({ content }) => {
   return <Box>{renderedElements}</Box>;
 };
 
+const SourcesUsed = ({ sources }) => {
+  const [open, setOpen] = useState(true);
+  if (!Array.isArray(sources) || sources.length === 0) return null;
+
+  const cleanSourceName = (filename) => {
+    if (typeof filename !== 'string') return '';
+    return filename.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i, '').trim();
+  };
+
+  const uniqueSources = [...new Set(sources.map(cleanSourceName).filter(Boolean))];
+  if (uniqueSources.length === 0) return null;
+
+  return (
+    <Box sx={{ mt: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
+      <Box
+        role="button"
+        tabIndex={0}
+        onClick={() => setOpen(prev => !prev)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') setOpen(prev => !prev);
+        }}
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', mb: open ? 1 : 0 }}
+      >
+        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          Sources Used · {uniqueSources.length}
+        </Typography>
+        <ExpandMoreIcon sx={{ fontSize: 18, transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
+      </Box>
+      <Collapse in={open}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+          {uniqueSources.map((source, index) => (
+            <Chip
+              key={`${source}-${index}`}
+              icon={<DocIcon sx={{ fontSize: '16px !important' }} />}
+              label={source}
+              size="small"
+              variant="outlined"
+              sx={{
+                maxWidth: '100%',
+                height: 'auto',
+                py: 0.25,
+                '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere', textAlign: 'left' }
+              }}
+            />
+          ))}
+        </Box>
+      </Collapse>
+    </Box>
+  );
+};
+
 const ChatWithDocs = () => {
   const { user } = useContext(AuthContext);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [selectedDocId, setSelectedDocId] = useState(null);
+  const chatTimer = useOperationTimer();
 
   const messagesEndRef = useRef(null);
 
@@ -156,6 +216,40 @@ const ChatWithDocs = () => {
     scrollToBottom();
   }, [messages]);
 
+  const handleRegenerate = async () => {
+    if (sending) return;
+    const lastUserMessage = [...messages].reverse().find(msg => msg.sender === 'user');
+    if (!lastUserMessage) return;
+
+    setSending(true);
+    chatTimer.start('Understanding your question...');
+    try {
+      const res = await api.post('/api/ai/chat', {
+        question: lastUserMessage.text,
+        documentId: selectedDocId
+      });
+      setMessages(prev => {
+        const next = [...prev];
+        const lastAiIndex = next.map((msg, index) => ({ msg, index })).reverse().find(({ msg }) => msg.sender === 'ai')?.index;
+        if (lastAiIndex !== undefined) {
+          next[lastAiIndex] = {
+            sender: 'ai',
+            text: res.data.answer,
+            sources: Array.isArray(res.data.sources) ? res.data.sources : [],
+            timestamp: new Date()
+          };
+        }
+        return next;
+      });
+      chatTimer.finish('Answer regenerated successfully.');
+    } catch (err) {
+      chatTimer.fail('Failed to regenerate the AI answer.');
+      toast.error('Failed to regenerate the AI answer.');
+    } finally {
+      setSending(false);
+    }
+  };
+
   const handleSend = async (e) => {
     e.preventDefault();
     if (!input.trim() || sending) return;
@@ -164,6 +258,7 @@ const ChatWithDocs = () => {
     setMessages(prev => [...prev, userMsg]);
     setInput('');
     setSending(true);
+    chatTimer.start('Understanding your question...');
 
     try {
       const res = await api.post('/api/ai/chat', {
@@ -171,9 +266,16 @@ const ChatWithDocs = () => {
         documentId: selectedDocId
       });
 
-      const aiMsg = { sender: 'ai', text: res.data.answer, timestamp: new Date() };
+      const aiMsg = {
+        sender: 'ai',
+        text: res.data.answer,
+        sources: Array.isArray(res.data.sources) ? res.data.sources : [],
+        timestamp: new Date()
+      };
       setMessages(prev => [...prev, aiMsg]);
+      chatTimer.finish('AI response generated successfully.');
     } catch (err) {
+      chatTimer.fail('Failed to get a response from the AI Engine.');
       toast.error('Failed to get response from AI Engine.');
       const errMsg = { sender: 'ai', text: 'Error: Could not retrieve answer. Make sure the AI Engine backend is running.', timestamp: new Date() };
       setMessages(prev => [...prev, errMsg]);
@@ -287,7 +389,7 @@ const ChatWithDocs = () => {
                   sx={{
                     display: 'flex',
                     alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start',
-                    maxWidth: '80%',
+                    maxWidth: { xs: '92%', sm: '80%' },
                     gap: 1.5
                   }}
                 >
@@ -306,9 +408,38 @@ const ChatWithDocs = () => {
                     }}
                   >
                     {msg.sender === 'ai' ? (
-                      <MarkdownRenderer content={msg.text} />
+                      <>
+                        <MarkdownRenderer content={msg.text} />
+                        <SourcesUsed sources={msg.sources} />
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1.25 }}>
+                          <Typography variant="caption" color="text.secondary">
+                            {msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                          </Typography>
+                          <Box>
+                            <Tooltip title="Regenerate answer">
+                              <IconButton size="small" aria-label="Regenerate AI answer" onClick={handleRegenerate} disabled={sending}>
+                                <RefreshIcon sx={{ fontSize: 17 }} />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Copy answer">
+                              <IconButton
+                                size="small"
+                                aria-label="Copy AI answer"
+                                onClick={() => navigator.clipboard?.writeText(msg.text).then(() => toast.success('Answer copied.'))}
+                              >
+                                <CopyIcon sx={{ fontSize: 17 }} />
+                              </IconButton>
+                            </Tooltip>
+                          </Box>
+                        </Box>
+                      </>
                     ) : (
-                      <Typography variant="body2" style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</Typography>
+                      <>
+                        <Typography variant="body2" style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</Typography>
+                        <Typography variant="caption" sx={{ display: 'block', mt: 0.75, opacity: 0.75, textAlign: 'right' }}>
+                          {msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                        </Typography>
+                      </>
                     )}
                   </Paper>
                   {msg.sender === 'user' && (
@@ -321,14 +452,28 @@ const ChatWithDocs = () => {
             )}
 
             {sending && (
-              <Box sx={{ display: 'flex', alignSelf: 'flex-start', gap: 1.5 }}>
-                <Avatar sx={{ bgcolor: 'secondary.main', width: 32, height: 32 }}>
-                  <CircularProgress size={16} color="inherit" />
-                </Avatar>
-                <Paper sx={{ p: 2, bgcolor: 'background.paper', borderRadius: '2px 18px 18px 18px' }}>
-                  <Typography variant="body2" color="text.secondary">Synthesizing context, please wait...</Typography>
-                </Paper>
+              <Box sx={{ alignSelf: 'flex-start', width: { xs: '92%', sm: '70%' } }}>
+                <OperationLoader
+                  title="AI Chat"
+                  status="running"
+                  message={chatTimer.message || 'Understanding your question...'}
+                  elapsedMs={chatTimer.elapsedMs}
+                  compact
+                />
               </Box>
+            )}
+
+            {!sending && chatTimer.status !== 'idle' && chatTimer.status !== 'running' && (
+              <OperationLoader
+                title="AI Chat"
+                status={chatTimer.status}
+                message={chatTimer.message}
+                elapsedMs={chatTimer.elapsedMs}
+                completedInMs={chatTimer.completedInMs}
+                error={chatTimer.error}
+                compact
+                onRetry={chatTimer.status === 'error' ? handleRegenerate : undefined}
+              />
             )}
             <div ref={messagesEndRef} />
           </Box>

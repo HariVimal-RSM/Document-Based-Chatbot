@@ -15,7 +15,8 @@ import {
   TableHead,
   TableRow,
   Paper,
-  Avatar
+  Avatar,
+  Skeleton
 } from '@mui/material';
 import {
   Users as PeopleIcon,
@@ -36,6 +37,8 @@ import {
   Bar,
   Cell
 } from 'recharts';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const formatBytes = (bytes, decimals = 2) => {
   if (!bytes) return '0 Bytes';
@@ -47,6 +50,7 @@ const formatBytes = (bytes, decimals = 2) => {
 };
 
 const AdminDashboard = () => {
+  const dashboardTimer = useOperationTimer();
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['systemAnalytics'],
     queryFn: async () => {
@@ -63,10 +67,26 @@ const AdminDashboard = () => {
     }
   });
 
+  React.useEffect(() => {
+    if ((statsLoading || logsLoading) && dashboardTimer.status !== 'running') {
+      dashboardTimer.start('Loading dashboard data...');
+    }
+    if (!statsLoading && !logsLoading && dashboardTimer.status === 'running') {
+      dashboardTimer.finish('Dashboard data loaded.');
+    }
+  }, [statsLoading, logsLoading]);
+
   if (statsLoading || logsLoading) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
-        <CircularProgress />
+      <Box sx={{ py: 2 }} aria-label="Loading dashboard">
+        <OperationLoader title="Dashboard" status="running" message={dashboardTimer.message} elapsedMs={dashboardTimer.elapsedMs} compact centered />
+        <Skeleton variant="text" width={220} height={48} sx={{ mb: 3, mt: 2 }} />
+        <Grid container spacing={3} sx={{ mb: 4 }}>
+          {[1, 2, 3, 4, 5].map((item) => (
+            <Grid item xs={12} sm={6} md={4} lg={2.4} key={item}><Card sx={{ p: 2 }}><Skeleton variant="rectangular" width={48} height={48} sx={{ borderRadius: 3, mb: 1.5 }} /><Skeleton variant="text" /><Skeleton variant="text" width="55%" /></Card></Grid>
+          ))}
+        </Grid>
+        <Grid container spacing={3}><Grid item xs={12} md={7}><Card sx={{ p: 3 }}><Skeleton variant="rectangular" height={300} sx={{ borderRadius: 2 }} /></Card></Grid><Grid item xs={12} md={5}><Card sx={{ p: 3 }}><Skeleton variant="rectangular" height={300} sx={{ borderRadius: 2 }} /></Card></Grid></Grid>
       </Box>
     );
   }

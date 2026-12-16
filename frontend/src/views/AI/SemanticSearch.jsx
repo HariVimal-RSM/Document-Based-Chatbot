@@ -20,6 +20,8 @@ import {
   Description as DocIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const ExpandablePassage = ({ text, formatPassageText }) => {
   const [expanded, setExpanded] = useState(false);
@@ -67,6 +69,7 @@ const SemanticSearch = () => {
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [page, setPage] = useState(1);
+  const searchTimer = useOperationTimer();
   const itemsPerPage = 3;
 
   const cleanFilename = (filename) => {
@@ -100,10 +103,11 @@ const SemanticSearch = () => {
   }, [results, page]);
 
   const handleSearch = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     if (!query.trim()) return;
     setSearching(true);
     setResults([]);
+    searchTimer.start('Searching documents for relevant passages...');
     setPage(1);
     try {
       const formData = new FormData();
@@ -113,7 +117,9 @@ const SemanticSearch = () => {
       if (res.data.length === 0) {
         toast.info('No matching text passages found.');
       }
+      searchTimer.finish(`Search completed with ${res.data.length} matching passage${res.data.length === 1 ? '' : 's'}.`);
     } catch (err) {
+      searchTimer.fail('Semantic search failed. Check backend connections.');
       toast.error('Semantic search failed. Check backend connections.');
     } finally {
       setSearching(false);
@@ -157,11 +163,29 @@ const SemanticSearch = () => {
       </Card>
 
       {/* Results panel */}
-      {searching ? (
-        <Box display="flex" flexDirection="column" alignItems="center" py={8} gap={2}>
-          <CircularProgress />
-          <Typography variant="body2" color="text.secondary">Running vector similarity search across documents...</Typography>
+      {!searching && searchTimer.status !== 'idle' && (
+        <Box sx={{ mb: 3 }}>
+          <OperationLoader
+            title="Semantic Search"
+            status={searchTimer.status}
+            message={searchTimer.message}
+            elapsedMs={searchTimer.elapsedMs}
+            completedInMs={searchTimer.completedInMs}
+            error={searchTimer.error}
+            compact
+            centered
+            onRetry={searchTimer.status === 'error' ? handleSearch : undefined}
+          />
         </Box>
+      )}
+      {searching ? (
+        <OperationLoader
+          title="Semantic Search"
+          status="running"
+          message={searchTimer.message}
+          elapsedMs={searchTimer.elapsedMs}
+          centered
+        />
       ) : results.length === 0 ? (
         <Paper
           variant="outlined"

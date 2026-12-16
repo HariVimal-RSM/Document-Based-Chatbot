@@ -16,6 +16,8 @@ import {
   Psychology as AiIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const MarkdownRenderer = ({ content }) => {
   if (!content) return null;
@@ -123,6 +125,7 @@ const CircuitAnalyzer = () => {
   const [question, setQuestion] = useState('Identify all electrical components, connections, signal paths, and summarize the overall functional operation of this schematic diagram.');
   const [answer, setAnswer] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
+  const analysisTimer = useOperationTimer();
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -138,6 +141,7 @@ const CircuitAnalyzer = () => {
 
     setAnalyzing(true);
     setAnswer('');
+    analysisTimer.start('Analyzing circuit components and connections...');
 
     const formData = new FormData();
     formData.append('file', file);
@@ -148,9 +152,12 @@ const CircuitAnalyzer = () => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setAnswer(res.data.answer);
+      analysisTimer.finish('Circuit analysis completed successfully.');
       toast.success('Circuit diagram analyzed successfully.');
     } catch (err) {
-      toast.error('Circuit analysis failed: ' + (err.response?.data?.message || err.message));
+      const message = 'Circuit analysis failed: ' + (err.response?.data?.message || err.message);
+      analysisTimer.fail(message);
+      toast.error(message);
     } finally {
       setAnalyzing(false);
     }
@@ -221,10 +228,14 @@ const CircuitAnalyzer = () => {
 
             <Box sx={{ flexGrow: 1, overflowY: 'auto', mt: 2 }}>
               {analyzing ? (
-                <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" height="100%" gap={2}>
-                  <CircularProgress />
-                  <Typography variant="body2" color="text.secondary">Evaluating schematic topology (using local GPU context)...</Typography>
-                </Box>
+                <OperationLoader
+                  title="Circuit Analysis"
+                  status="running"
+                  message={analysisTimer.message}
+                  elapsedMs={analysisTimer.elapsedMs}
+                  compact
+                  centered
+                />
               ) : !answer ? (
                 <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" height="100%" color="text.secondary">
                   <CircuitIcon sx={{ fontSize: 48, opacity: 0.6, mb: 1.5 }} />

@@ -1,6 +1,6 @@
 package com.enterprise.document.controller;
 
-import com.enterprise.document.entity.Notification;
+import com.enterprise.document.dto.NotificationDto;
 import com.enterprise.document.entity.User;
 import com.enterprise.document.service.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -19,18 +19,21 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping
-    public ResponseEntity<List<Notification>> getNotifications(@AuthenticationPrincipal User user) {
+    public ResponseEntity<List<NotificationDto>> getNotifications(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(notificationService.getNotificationsForUser(user));
     }
 
     @GetMapping("/unread")
-    public ResponseEntity<List<Notification>> getUnreadNotifications(@AuthenticationPrincipal User user) {
+    public ResponseEntity<List<NotificationDto>> getUnreadNotifications(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(notificationService.getUnreadNotificationsForUser(user));
     }
 
     @PatchMapping("/{id}/read")
-    public ResponseEntity<Map<String, String>> markAsRead(@PathVariable Long id) {
-        notificationService.markAsRead(id);
+    public ResponseEntity<Map<String, String>> markAsRead(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User user
+    ) {
+        notificationService.markAsRead(id, user);
         return ResponseEntity.ok(Map.of("message", "Notification marked as read"));
     }
 

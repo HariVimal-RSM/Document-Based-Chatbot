@@ -29,7 +29,8 @@ import {
   ShieldAlert as LogIcon,
   LogOut as LogoutIcon,
   Menu as MenuOpenIcon,
-  ChevronLeft as ChevronLeftIcon
+  ChevronLeft as ChevronLeftIcon,
+  GitCompareArrows as CompareIcon
 } from 'lucide-react';
 import MoonLogo from './Branding/MoonLogo';
 
@@ -48,6 +49,7 @@ const Sidebar = ({ mobileOpen, handleDrawerToggle, collapsed, toggleCollapse }) 
     const items = [
       { text: 'Dashboard', icon: <DashboardIcon size={20} />, path: '/', roles: ['ADMIN', 'MANAGER', 'EMPLOYEE'] },
       { text: 'Documents', icon: <DescriptionIcon size={20} />, path: '/documents', roles: ['ADMIN', 'MANAGER', 'EMPLOYEE'] },
+      { text: 'Document Comparison', icon: <CompareIcon size={20} />, path: '/document-comparison', roles: ['ADMIN', 'MANAGER', 'EMPLOYEE'] },
       { text: 'AI Chat', icon: <ChatIcon size={20} />, path: '/ai-chat', roles: ['ADMIN', 'MANAGER', 'EMPLOYEE'] },
       { text: 'Summarizer', icon: <SummarizeIcon size={20} />, path: '/summarizer', roles: ['ADMIN', 'MANAGER', 'EMPLOYEE'] },
       { text: 'Semantic Search', icon: <SearchIcon size={20} />, path: '/semantic-search', roles: ['ADMIN', 'MANAGER', 'EMPLOYEE'] },

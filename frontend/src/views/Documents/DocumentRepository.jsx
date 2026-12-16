@@ -27,7 +27,16 @@ import {
   Divider,
   FormControlLabel,
   Switch,
-  Pagination
+  Pagination,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow
 } from '@mui/material';
 import {
   Search as SearchIcon,
@@ -42,9 +51,13 @@ import {
   Cancel as RejectIcon,
   Update as UpdateIcon,
   MoreVert as MoreVertIcon,
-  FolderOpen as FolderIcon
+  FolderOpen as FolderIcon,
+  GridView as GridViewIcon,
+  ViewList as ViewListIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const formatBytes = (bytes, decimals = 2) => {
   if (!bytes) return '0 Bytes';
@@ -64,6 +77,8 @@ const DocumentRepository = () => {
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [sortBy, setSortBy] = useState('date-desc');
+  const [viewMode, setViewMode] = useState('grid');
+  const repositoryTimer = useOperationTimer();
   const [page, setPage] = useState(1);
   const itemsPerPage = 6;
 
@@ -82,6 +97,9 @@ const DocumentRepository = () => {
   const [uploadTags, setUploadTags] = useState('');
   const [previewUrl, setPreviewUrl] = useState(null);
   const [previewMime, setPreviewMime] = useState('');
+  const uploadTimer = useOperationTimer();
+  const downloadTimer = useOperationTimer();
+  const updateTimer = useOperationTimer();
 
   // Dropdown menu state for specific card actions
   const [anchorEl, setAnchorEl] = useState(null);
@@ -96,6 +114,15 @@ const DocumentRepository = () => {
     }
   });
 
+  React.useEffect(() => {
+    if (isLoading && repositoryTimer.status !== 'running') {
+      repositoryTimer.start('Loading document repository...');
+    }
+    if (!isLoading && repositoryTimer.status === 'running') {
+      repositoryTimer.finish('Document repository loaded.');
+    }
+  }, [isLoading]); // timer methods are intentionally managed by this effect
+
   // Fetch Categories list dynamically from existing documents
   const categories = documents
     ? ['ALL', ...new Set(documents.map((d) => d.category))]
@@ -105,10 +132,16 @@ const DocumentRepository = () => {
   const uploadMutation = useMutation({
     mutationFn: async (formData) => {
       await api.post('/api/documents/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (event) => {
+          if (event.total) {
+            uploadTimer.updateStatus('Uploading document...', Math.round((event.loaded / event.total) * 100));
+          }
+        }
       });
     },
     onSuccess: () => {
+      uploadTimer.finish('Document uploaded and indexed successfully.');
       toast.success('Document uploaded successfully.');
       setUploadOpen(false);
       setUploadFile(null);
@@ -116,7 +149,9 @@ const DocumentRepository = () => {
       queryClient.invalidateQueries({ queryKey: ['documents'] });
     },
     onError: (err) => {
-      toast.error('Upload failed: ' + (err.response?.data?.message || err.message));
+      const message = 'Upload failed: ' + (err.response?.data?.message || err.message);
+      uploadTimer.fail(message);
+      toast.error(message);
     }
   });
 
@@ -124,17 +159,23 @@ const DocumentRepository = () => {
   const updateFileMutation = useMutation({
     mutationFn: async ({ id, formData }) => {
       await api.post(`/api/documents/${id}/update-file`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (event) => {
+          if (event.total) updateTimer.updateStatus('Uploading document version...', Math.round((event.loaded / event.total) * 100));
+        }
       });
     },
     onSuccess: () => {
+      updateTimer.finish('Document version updated successfully.');
       toast.success('Document file updated to a new version.');
       setUpdateFileOpen(false);
       setUploadFile(null);
       queryClient.invalidateQueries({ queryKey: ['documents'] });
     },
     onError: (err) => {
-      toast.error('Failed to update document version: ' + (err.response?.data?.message || err.message));
+      const message = 'Failed to update document version: ' + (err.response?.data?.message || err.message);
+      updateTimer.fail(message);
+      toast.error(message);
     }
   });
 
@@ -203,7 +244,7 @@ const DocumentRepository = () => {
   });
 
   const handleUploadSubmit = (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     if (!uploadFile) return;
     const formData = new FormData();
     formData.append('file', uploadFile);
@@ -212,6 +253,7 @@ const DocumentRepository = () => {
       const tags = uploadTags.split(',').map(t => t.trim());
       tags.forEach(t => formData.append('tags', t));
     }
+    uploadTimer.start('Uploading document...');
     uploadMutation.mutate(formData);
   };
 
@@ -220,10 +262,12 @@ const DocumentRepository = () => {
     if (!uploadFile || !activeDoc) return;
     const formData = new FormData();
     formData.append('file', uploadFile);
+    updateTimer.start('Uploading document version...');
     updateFileMutation.mutate({ id: activeDoc.id, formData });
   };
 
   const handleDownload = async (doc) => {
+    downloadTimer.start(`Preparing ${doc.name} for download...`);
     try {
       const response = await api.get(`/api/documents/${doc.id}/download`, { responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -233,7 +277,9 @@ const DocumentRepository = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      downloadTimer.finish('Document downloaded successfully.');
     } catch (err) {
+      downloadTimer.fail('Failed to download file.');
       toast.error('Failed to download file.');
     }
   };
@@ -427,6 +473,17 @@ const DocumentRepository = () => {
           <MenuItem value="size-asc">Size: Smallest First</MenuItem>
         </TextField>
 
+        <ToggleButtonGroup
+          value={viewMode}
+          exclusive
+          onChange={(event, value) => value && setViewMode(value)}
+          size="small"
+          aria-label="Document view"
+        >
+          <ToggleButton value="grid" aria-label="Grid view"><Tooltip title="Grid view"><GridViewIcon fontSize="small" /></Tooltip></ToggleButton>
+          <ToggleButton value="table" aria-label="Table view"><Tooltip title="Table view"><ViewListIcon fontSize="small" /></Tooltip></ToggleButton>
+        </ToggleButtonGroup>
+
         <FormControlLabel
           control={
             <Switch
@@ -444,10 +501,36 @@ const DocumentRepository = () => {
       </Paper>
 
       {/* Document Grid */}
-      {isLoading ? (
-        <Box display="flex" justifyContent="center" py={8}>
-          <CircularProgress />
+      {downloadTimer.status !== 'idle' && (
+        <Box sx={{ mb: 3 }}>
+          <OperationLoader
+            title="Document Download"
+            status={downloadTimer.status}
+            message={downloadTimer.message}
+            elapsedMs={downloadTimer.elapsedMs}
+            completedInMs={downloadTimer.completedInMs}
+            error={downloadTimer.error}
+            compact
+            centered
+          />
         </Box>
+      )}
+      {isLoading ? (
+        <>
+        <OperationLoader
+          title="Document Repository"
+          status="running"
+          message={repositoryTimer.message}
+          elapsedMs={repositoryTimer.elapsedMs}
+          compact
+          centered
+        />
+        <Grid container spacing={3} aria-label="Loading documents" sx={{ mt: 1 }}>
+          {[1, 2, 3, 4, 5, 6].map((item) => (
+            <Grid item xs={12} sm={6} md={4} key={item}><Card sx={{ p: 2 }}><Skeleton variant="text" width="35%" /><Skeleton variant="text" height={34} /><Skeleton variant="rectangular" height={72} sx={{ borderRadius: 2, my: 1.5 }} /><Skeleton variant="text" /></Card></Grid>
+          ))}
+        </Grid>
+        </>
       ) : sortedDocuments.length === 0 ? (
         <Paper
           variant="outlined"
@@ -471,6 +554,14 @@ const DocumentRepository = () => {
         </Paper>
       ) : (
         <>
+          {viewMode === 'table' ? (
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 3, mb: 3, overflowX: 'auto' }}>
+              <Table size="medium" aria-label="Documents table">
+                <TableHead><TableRow sx={{ bgcolor: 'action.hover' }}><TableCell sx={{ fontWeight: 800 }}>Document</TableCell><TableCell sx={{ fontWeight: 800 }}>Category</TableCell><TableCell sx={{ fontWeight: 800 }}>Status</TableCell><TableCell sx={{ fontWeight: 800 }}>Size</TableCell><TableCell sx={{ fontWeight: 800 }}>Uploaded</TableCell><TableCell align="right" sx={{ fontWeight: 800 }}>Actions</TableCell></TableRow></TableHead>
+                <TableBody>{paginatedDocs.map(doc => (<TableRow key={doc.id} hover><TableCell sx={{ minWidth: 220, fontWeight: 700 }}>{doc.name}</TableCell><TableCell>{doc.category}</TableCell><TableCell><Chip label={doc.status} size="small" color={doc.status === 'APPROVED' ? 'success' : doc.status === 'PENDING' ? 'warning' : 'error'} /></TableCell><TableCell>{formatBytes(doc.fileSize)}</TableCell><TableCell>{doc.createdAt ? new Date(doc.createdAt).toLocaleDateString() : '—'}</TableCell><TableCell align="right"><Tooltip title="Preview"><IconButton onClick={() => handlePreview(doc)} aria-label={`Preview ${doc.name}`}><PreviewIcon /></IconButton></Tooltip><Tooltip title="Download"><IconButton onClick={() => handleDownload(doc)} aria-label={`Download ${doc.name}`}><DownloadIcon /></IconButton></Tooltip></TableCell></TableRow>))}</TableBody>
+              </Table>
+            </TableContainer>
+          ) : (
           <Grid container spacing={3}>
             {paginatedDocs.map((doc) => (
               <Grid item xs={12} sm={6} md={4} key={doc.id}>
@@ -563,6 +654,7 @@ const DocumentRepository = () => {
               </Grid>
             ))}
           </Grid>
+          )}
           <Box display="flex" justifyContent="center" mt={4} mb={2}>
             <Pagination
               count={Math.ceil(sortedDocuments.length / itemsPerPage)}
@@ -600,6 +692,19 @@ const DocumentRepository = () => {
         <DialogTitle sx={{ fontWeight: 700 }}>Upload New Document</DialogTitle>
         <form onSubmit={handleUploadSubmit}>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            {uploadTimer.status !== 'idle' && (
+              <OperationLoader
+                title="Document Upload"
+                status={uploadTimer.status}
+                message={uploadTimer.message}
+                elapsedMs={uploadTimer.elapsedMs}
+                completedInMs={uploadTimer.completedInMs}
+                progress={uploadTimer.progress}
+                error={uploadTimer.error}
+                compact
+                onRetry={uploadTimer.status === 'error' ? handleUploadSubmit : undefined}
+              />
+            )}
             <Button
               variant="outlined"
               component="label"
@@ -640,6 +745,18 @@ const DocumentRepository = () => {
         <DialogTitle sx={{ fontWeight: 700 }}>Update Version (v{activeDoc?.version})</DialogTitle>
         <form onSubmit={handleUpdateFileSubmit}>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {updateTimer.status !== 'idle' && (
+              <OperationLoader
+                title="Document Version Update"
+                status={updateTimer.status}
+                message={updateTimer.message}
+                elapsedMs={updateTimer.elapsedMs}
+                completedInMs={updateTimer.completedInMs}
+                progress={updateTimer.progress}
+                error={updateTimer.error}
+                compact
+              />
+            )}
             <Typography variant="body2" color="text.secondary">
               Upload a new file. This will increase the document version count and re-index the text blocks.
             </Typography>

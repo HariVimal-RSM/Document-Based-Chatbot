@@ -1,5 +1,7 @@
 package com.enterprise.document.controller;
 
+import com.enterprise.document.dto.DocumentComparisonRequest;
+import com.enterprise.document.dto.DocumentComparisonResponse;
 import com.enterprise.document.dto.DocumentDto;
 import com.enterprise.document.entity.Document;
 import com.enterprise.document.entity.User;
@@ -13,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import jakarta.validation.Valid;
 
 import java.io.File;
 import java.io.IOException;
@@ -50,6 +53,14 @@ public class DocumentController {
     @GetMapping
     public ResponseEntity<List<DocumentDto>> getDocuments(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(documentService.getDocumentsForUser(user));
+    }
+
+    @PostMapping("/compare")
+    public ResponseEntity<DocumentComparisonResponse> compareDocuments(
+            @Valid @RequestBody DocumentComparisonRequest request,
+            @AuthenticationPrincipal User user
+    ) {
+        return ResponseEntity.ok(documentService.compareDocuments(request, user));
     }
 
     @GetMapping("/favorites")

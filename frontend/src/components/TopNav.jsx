@@ -1,6 +1,8 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { ThemeContext } from '../context/ThemeContext';
 import { AuthContext } from '../context/AuthContext';
+import OperationLoader from './common/OperationLoader';
+import useOperationTimer from '../hooks/useOperationTimer';
 import api from '../services/api';
 import {
   AppBar,
@@ -34,6 +36,7 @@ const TopNav = ({ handleDrawerToggle, toggleCollapse, collapsed }) => {
   const [anchorElUser, setAnchorElUser] = useState(null);
   const [anchorElNotifications, setAnchorElNotifications] = useState(null);
   const [notifications, setNotifications] = useState([]);
+  const notificationTimer = useOperationTimer();
 
   useEffect(() => {
     if (user) {
@@ -49,10 +52,13 @@ const TopNav = ({ handleDrawerToggle, toggleCollapse, collapsed }) => {
   }, [user]);
 
   const fetchNotifications = async () => {
+    notificationTimer.start('Fetching unread notifications...');
     try {
       const res = await api.get('/api/notifications/unread');
       setNotifications(res.data);
+      notificationTimer.finish('Notifications updated.');
     } catch (err) {
+      notificationTimer.fail('Failed to fetch notifications.');
       console.error("Failed to fetch notifications", err);
     }
   };
@@ -158,6 +164,30 @@ const TopNav = ({ handleDrawerToggle, toggleCollapse, collapsed }) => {
               )}
             </Box>
             <Divider />
+            {notificationTimer.status === 'running' && (
+              <Box sx={{ px: 1.5, py: 1 }}>
+                <OperationLoader
+                  title="Notifications"
+                  status="running"
+                  message={notificationTimer.message}
+                  elapsedMs={notificationTimer.elapsedMs}
+                  compact
+                />
+              </Box>
+            )}
+            {notificationTimer.status === 'error' && (
+              <Box sx={{ px: 1.5, py: 1 }}>
+                <OperationLoader
+                  title="Notifications"
+                  status="error"
+                  message={notificationTimer.message}
+                  error={notificationTimer.error}
+                  elapsedMs={notificationTimer.elapsedMs}
+                  compact
+                  onRetry={fetchNotifications}
+                />
+              </Box>
+            )}
             <List sx={{ p: 0 }}>
               {notifications.length === 0 ? (
                 <Box sx={{ p: 3, textAlign: 'center' }}>

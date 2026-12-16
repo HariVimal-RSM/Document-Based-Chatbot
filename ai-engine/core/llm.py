@@ -147,12 +147,14 @@ def ask_gemini_vision(prompt: str, images: List[Image.Image]) -> str:
     # 3. Final Fallback: Local OCR
     ocr_text = ""
     import shutil
-    if shutil.which("tesseract"):
+    if images and shutil.which("tesseract"):
         import pytesseract
         try:
             ocr_text = pytesseract.image_to_string(images[0]).strip()
         except Exception as ocr_err:
             print(f"OCR extraction failed: {ocr_err}")
+    elif not images:
+        print("No images provided for OCR fallback extraction.")
     else:
         print("Tesseract binary not found in PATH. Skipping OCR fallback extraction.")
         

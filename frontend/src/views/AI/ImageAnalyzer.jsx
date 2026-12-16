@@ -16,6 +16,8 @@ import {
   Psychology as AiIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import OperationLoader from '../../components/common/OperationLoader';
+import useOperationTimer from '../../hooks/useOperationTimer';
 
 const MarkdownRenderer = ({ content }) => {
   if (!content) return null;
@@ -123,6 +125,7 @@ const ImageAnalyzer = () => {
   const [question, setQuestion] = useState('Please perform an OCR extraction and summarize the document contents/text details.');
   const [answer, setAnswer] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
+  const analysisTimer = useOperationTimer();
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -138,6 +141,7 @@ const ImageAnalyzer = () => {
 
     setAnalyzing(true);
     setAnswer('');
+    analysisTimer.start('Processing image and extracting relevant details...');
 
     const formData = new FormData();
     formData.append('file', file);
@@ -148,9 +152,12 @@ const ImageAnalyzer = () => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setAnswer(res.data.answer);
+      analysisTimer.finish('Image analysis completed successfully.');
       toast.success('Image analyzed successfully.');
     } catch (err) {
-      toast.error('Image analysis failed: ' + (err.response?.data?.message || err.message));
+      const message = 'Image analysis failed: ' + (err.response?.data?.message || err.message);
+      analysisTimer.fail(message);
+      toast.error(message);
     } finally {
       setAnalyzing(false);
     }
@@ -221,10 +228,14 @@ const ImageAnalyzer = () => {
 
             <Box sx={{ flexGrow: 1, overflowY: 'auto', mt: 2 }}>
               {analyzing ? (
-                <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" height="100%" gap={2}>
-                  <CircularProgress />
-                  <Typography variant="body2" color="text.secondary">Reading image vectors and generating analysis...</Typography>
-                </Box>
+                <OperationLoader
+                  title="Image Analysis"
+                  status="running"
+                  message={analysisTimer.message}
+                  elapsedMs={analysisTimer.elapsedMs}
+                  compact
+                  centered
+                />
               ) : !answer ? (
                 <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" height="100%" color="text.secondary">
                   <ImageIcon sx={{ fontSize: 48, opacity: 0.6, mb: 1.5 }} />

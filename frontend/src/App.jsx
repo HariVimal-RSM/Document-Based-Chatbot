@@ -27,6 +27,7 @@ import ResetPassword from './views/Auth/ResetPassword';
 
 import DashboardRouter from './views/Dashboard/DashboardRouter';
 import DocumentRepository from './views/Documents/DocumentRepository';
+import DocumentComparison from './views/Documents/DocumentComparison';
 import ChatWithDocs from './views/AI/ChatWithDocs';
 import Summarizer from './views/AI/Summarizer';
 import SemanticSearch from './views/AI/SemanticSearch';
@@ -78,7 +79,7 @@ const AppContent = () => {
     <MuiThemeProvider theme={theme}>
       <CssBaseline />
       <GlobalAtmosphere />
-      <Router>
+      <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
           {/* Public Views */}
           <Route path="/login" element={<Login />} />
@@ -92,6 +93,7 @@ const AppContent = () => {
             
             {/* Repository */}
             <Route path="documents" element={<DocumentRepository />} />
+            <Route path="document-comparison" element={<DocumentComparison />} />
             
             {/* AI Tools */}
             <Route path="ai-chat" element={<ChatWithDocs />} />
