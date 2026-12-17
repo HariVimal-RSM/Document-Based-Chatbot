@@ -79,7 +79,7 @@ const AppContent = () => {
     <MuiThemeProvider theme={theme}>
       <CssBaseline />
       <GlobalAtmosphere />
-      <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Router>
         <Routes>
           {/* Public Views */}
           <Route path="/login" element={<Login />} />
